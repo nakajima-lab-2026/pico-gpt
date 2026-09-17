@@ -1,5 +1,5 @@
-def main():
-    print("Hello from pico-gpt!")
+def main() -> None:
+    print("hello")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,66 @@
+from __future__ import annotations
+
+from typing import Any
+
+import numpy as np
+
+from lib.tensor import Parameter, Tensor
+
+
+class Module:
+    def forward(self, *args: Any, **kwargs: Any) -> Any:
+        """サブクラスが定義すること"""
+        raise NotImplementedError
+
+    def parameters(self) -> list[Parameter]:
+        params: list[Parameter] = []
+        seen: set[int] = set()
+
+        def collect(value: Any) -> None:
+            if isinstance(value, Parameter):
+                if id(value) not in seen:
+                    seen.add(id(value))
+                    params.append(value)
+            elif isinstance(value, Module):
+                for child in vars(value).values():
+                    collect(child)
+            elif isinstance(value, (list, tuple)):
+                for child in value:
+                    collect(child)
+            elif isinstance(value, dict):
+                for child in value.values():
+                    collect(child)
+
+        for value in vars(self).values():
+            collect(value)
+
+        return params
+
+    def zero_grad(self) -> None:
+        for p in self.parameters():
+            p.grad.fill(0)
+
+
+class Linear(Module):
+    weight: Parameter
+    bias: Parameter
+
+    def __init__(
+        self,
+        in_features: int,
+        out_features: int,
+        seed: int = 0,
+    ) -> None:
+        rng = np.random.default_rng(seed)
+
+        self.weight = Parameter(
+            rng.normal(
+                0,
+                np.sqrt(2 / in_features),
+                size=(in_features, out_features),
+            )
+        )
+        self.bias = Parameter(np.zeros(out_features))
+
+    def forward(self, x: Tensor) -> Tensor:
+        return x @ self.weight + self.bias

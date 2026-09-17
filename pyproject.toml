@@ -15,22 +15,26 @@ dependencies = [
 ]
 [dependency-groups]
 dev = [
-    "mypy>=2.3.1",
     "ruff>=0.16.0",
     "nbconvert>=7.17.1",
     "nbstripout>=0.9.1",
     "notebook>=7.5.5",
     "playwright>=1.60.0",
     "pre-commit>=4.6.0",
+    "pyright>=1.1.414",
 ]
 
 [tool.ruff]
 line-length = 120
 indent-width = 4
-extend-exclude = ["data", "logs", "*.ipynb"]
+extend-exclude = ["data", "logs"]
 
 
-[tool.mypy]
-exclude = ["^data/", "^logs/"]
-ignore_missing_imports = true
-check_untyped_defs = true
+[tool.pyright]
+typeCheckingMode = "basic"
+pythonVersion = "3.13"
+exclude = [
+    "**/data",
+    "**/logs",
+    "**/.venv",
+]
