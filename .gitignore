@@ -13,3 +13,10 @@ wheels/
 *.pt
 *.safetensors
 *meta.json
+
+
+*.out
+*.fls
+*.log
+*.aux
+*.fdb_latexmk

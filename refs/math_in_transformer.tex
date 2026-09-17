@@ -1,0 +1,648 @@
+\documentclass[uplatex,dvipdfmx,11pt,a4paper]{jsarticle}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.45\baselineskip plus 1pt minus 1pt}
+\linespread{1.04}
+\setlist{topsep=0.35\baselineskip,itemsep=0.15\baselineskip,
+  parsep=0pt,partopsep=0pt}
+\titleformat{\section}{\normalfont\Large}{\thesection}{0.65em}{}
+\titleformat{\subsection}{\normalfont\large}{\thesubsection}{0.65em}{}
+\titleformat{\subsubsection}{\normalfont\normalsize}{\thesubsubsection}{0.65em}{}
+\titlespacing*{\section}{0pt}{1.5\baselineskip}{0.45\baselineskip}
+\titlespacing*{\subsection}{0pt}{1.0\baselineskip}{0.3\baselineskip}
+\AtBeginDocument{
+  \setlength{\abovedisplayskip}{9pt plus 2pt minus 2pt}
+  \setlength{\belowdisplayskip}{9pt plus 2pt minus 2pt}
+  \setlength{\abovedisplayshortskip}{5pt plus 2pt}
+  \setlength{\belowdisplayshortskip}{7pt plus 2pt minus 2pt}
+}
+\setlength{\emergencystretch}{1.5em}
+\clubpenalty=10000
+\widowpenalty=10000
+\displaywidowpenalty=10000
+\raggedbottom
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\V}{\mathcal{V}}
+\newcommand{\D}{\mathcal{D}}
+\DeclareMathOperator{\softmax}{softmax}
+\DeclareMathOperator{\LN}{LayerNorm}
+\DeclareMathOperator{\ReLU}{ReLU}
+\DeclareMathOperator*{\argmin}{arg\,min}
+\DeclareMathOperator*{\argmax}{arg\,max}
+
+\title{次単語予測のための2層因果 Transformer}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section{予測問題}
+
+$\V:=\{1,\dots,K\}$ を、$K$ 個の単語からなる語彙とする。
+
+各訓練文はちょうど $N$ 個の単語からなる。$m$ 番目の文を
+$$s^{(m)} := \bigl( w^{(m)}_1,\dots,w^{(m)}_N \bigr) \in\V^N, \quad m=1,\dots,M.$$
+と書く。
+
+このとき、完全な訓練データセットは
+$$
+\D:=
+\bigl(
+s^{(1)},\dots,s^{(M)}
+\bigr).
+$$
+である。
+
+
+
+各文 $m$ と各目標位置
+$
+t=2,\dots,N,
+$  
+について、モデルは接頭辞
+$ 
+w^{(m)}_1,\dots,w^{(m)}_{t-1}
+$  
+を用いて
+$
+w^{(m)}_t
+$
+を予測する。
+
+したがって、文 $m$ からは次の $N-1$ 個の予測問題が得られる。
+$$
+\begin{aligned}
+w^{(m)}_1
+&\longrightarrow
+w^{(m)}_2,
+\\
+w^{(m)}_1,w^{(m)}_2
+&\longrightarrow
+w^{(m)}_3,
+\\
+&\ \vdots
+\\
+w^{(m)}_1,\dots,w^{(m)}_{N-1}
+&\longrightarrow
+w^{(m)}_N.
+\end{aligned}
+$$
+
+これは通常の自己回帰的な次トークン予測の目的関数である。
+
+\subsection{入力と目標}
+
+以下では $N\ge2$、$M\ge1$、$K\ge2$ とし、ブロック数は $L=2$ とする。
+各ブロックの式は一般の添字 $\ell=1,\dots,L$ で記述する。
+
+LayerNorm の定数 $\varepsilon>0$ も固定する。
+
+各文 $m\in\{1,\dots,M\}$ について、次を定める。
+\begin{itemize}[leftmargin=2em]
+\item 与えられた入力列：
+$$
+u^{(m)}:=(w^{(m)}_1,\dots,w^{(m)}_{N-1})\in\V^{N-1}.
+$$
+その要素 $u^{(m)}_i=w^{(m)}_i$ は、位置 $i$ で観測されたトークンである。
+\item 与えられた目標列：
+$$
+y^{(m)}:=(w^{(m)}_2,\dots,w^{(m)}_N)\in\V^{N-1}.
+$$
+その要素 $y^{(m)}_i=w^{(m)}_{i+1}$ は正しい次トークンである。
+すなわち、目標列は入力列に対して単語を一つ分ずらしたものである。
+訓練中、両方の列は固定される。
+\item 次元：以下の意味をもつ正の整数 $d,H,d_k,d_v,d_{\mathrm{ff}}$ を固定する。
+$$
+\begin{array}{c@{\quad}l}
+d & \text{トークン埋め込みと隠れ状態の次元},\\
+H & \text{各ブロックのアテンションヘッド数},\\
+d_k & \text{各ヘッドのクエリベクトルおよびキーベクトルの次元},\\
+d_v & \text{各ヘッドの値ベクトルおよび出力ベクトルの次元},\\
+d_{\mathrm{ff}} & \text{各フィードフォワードネットワークの隠れ次元}.
+\end{array}
+$$
+列長 $N$ は入力位置数 $N-1$、$M$ は訓練文の数、$K$ は出力ロジット数を定める。
+これらの次元は固定される。
+\item 学習可能パラメータ：$\Theta$ は、すべての学習可能な行列とベクトルからなる組である。
+ブロック $\ell\in\{1,\dots,L\}$ およびアテンションヘッド
+$a\in\{1,\dots,H\}$ ごとに、クエリ、キー、値の行列
+$$
+W_Q^{(\ell,a)},W_K^{(\ell,a)}\in\R^{d_k\times d},
+\quad W_V^{(\ell,a)}\in\R^{d_v\times d},
+$$
+と、アテンション出力行列 $W_O^{(\ell)}\in\R^{d\times Hd_v}$ を含む。
+その他の学習可能パラメータは、トークン埋め込み行列および位置埋め込み行列
+$$
+E\in\R^{d\times K},\quad P:=(p_1,\dots,p_{N-1})\in\R^{d\times(N-1)};
+$$
+フィードフォワード行列とバイアス
+$$
+W_1^{(\ell)}\in\R^{d_{\mathrm{ff}}\times d},
+\quad b_1^{(\ell)}\in\R^{d_{\mathrm{ff}}},
+\quad W_2^{(\ell)}\in\R^{d\times d_{\mathrm{ff}}},
+\quad b_2^{(\ell)}\in\R^d;
+$$
+LayerNorm のベクトル
+$$
+\gamma^{(\ell,r)},\beta^{(\ell,r)}\in\R^d
+\quad (r\in\{1,2\}),
+\quad \gamma^{(\mathrm{fin})},\beta^{(\mathrm{fin})}\in\R^d;
+$$
+および語彙出力行列とバイアス
+$$
+U\in\R^{K\times d},\quad b\in\R^K.
+$$
+\end{itemize}
+
+
+データとパラメータの属する空間を次の表にまとめる。
+ここで $m=1,\dots,M$、$\ell\in\{1,\dots,L\}$、$a=1,\dots,H$、
+$r\in\{1,2\}$ とする。複数のベクトルを列挙した行では、
+記載した空間は各ベクトルに個別に適用される。
+
+\begingroup
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{longtable}{@{}lll@{}}
+\toprule
+対象 & 意味 & 空間 \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\multicolumn{3}{@{}l}{データ（訓練中は固定）} \\
+\midrule
+$\D$ & 訓練データ全体 & $(\V^N)^M$ \\
+$s^{(m)}$ & 訓練文 & $\V^N$ \\
+$w_j^{(m)}$, $1\le j\le N$ & 観測されたトークン & $\V=\{1,\dots,K\}$ \\
+$u^{(m)}$ & 入力列 & $\V^{N-1}$ \\
+$y^{(m)}$ & 目標列 & $\V^{N-1}$ \\
+\midrule
+\multicolumn{3}{@{}l}{学習可能パラメータ} \\
+\midrule
+$E$ & トークン埋め込み行列 & $\R^{d\times K}$ \\
+$P$ & 位置埋め込み行列 & $\R^{d\times(N-1)}$ \\
+$p_i$, $1\le i<N$ & $P$ の第 $i$ 列 & $\R^d$ \\
+$W_Q^{(\ell,a)}$ & クエリ射影 & $\R^{d_k\times d}$ \\
+$W_K^{(\ell,a)}$ & キー射影 & $\R^{d_k\times d}$ \\
+$W_V^{(\ell,a)}$ & 値の射影 & $\R^{d_v\times d}$ \\
+$W_O^{(\ell)}$ & アテンション出力射影 & $\R^{d\times Hd_v}$ \\
+$W_1^{(\ell)}$ & 第1フィードフォワード行列 & $\R^{d_{\mathrm{ff}}\times d}$ \\
+$b_1^{(\ell)}$ & 第1フィードフォワードバイアス & $\R^{d_{\mathrm{ff}}}$ \\
+$W_2^{(\ell)}$ & 第2フィードフォワード行列 & $\R^{d\times d_{\mathrm{ff}}}$ \\
+$b_2^{(\ell)}$ & 第2フィードフォワードバイアス & $\R^d$ \\
+$\gamma^{(\ell,r)},\beta^{(\ell,r)}$ & ブロック内の層正規化の係数 & $\R^d$ \\
+$\gamma^{(\mathrm{fin})},\beta^{(\mathrm{fin})}$ & 最終層正規化の係数 & $\R^d$ \\
+$U$ & 語彙出力行列 & $\R^{K\times d}$ \\
+$b$ & 語彙出力バイアス & $\R^K$ \\
+\end{longtable}
+\endgroup
+
+パラメータの組 $\Theta$ は、表のパラメータ空間の直積に属する。
+各ブロック、各ヘッド、各正規化モジュールに対応する因子をそれぞれ含む。
+列 $p_i$ はすでに $P$ に含まれるため、別の因子としては数えない。
+
+\subsection{使用する関数と演算}
+
+以下の関数と演算は、アーキテクチャーの固定された構成要素である。
+抽象的な関数記号のままにせず、定義を明示する。
+\begin{itemize}[leftmargin=2em]
+\item ワンホット符号化 $\delta:\V\to\R^K$：
+$j=a$ のとき $\delta(a)_j:=1$、それ以外では $\delta(a)_j:=0$ とする。
+この関数には学習可能なパラメータはない。
+\item ソフトマックス $\softmax:\R^q\to(0,1)^q$（整数 $q\ge2$）：
+$$
+[\softmax(z)]_j:=\frac{\exp(z_j)}{\sum_{c=1}^{q}\exp(z_c)},
+\quad j=1,\dots,q.
+$$
+出力の成分の総和は $1$ となる。$q=1$ の場合、出力は $(1)$ である。
+マスク付きアテンションにも $\exp(-\infty):=0$ として同じ式を用いる。
+ただし、少なくとも一つのスコアは有限でなければならない。
+\item 正規化線形関数（ReLU）$\ReLU:\R\to\R$：
+$$
+\ReLU(t):=\max\{0,t\}.
+$$
+ベクトル $z\in\R^q$ には成分ごとに ReLU を適用し、
+$[\ReLU(z)]_j:=\ReLU(z_j)$ とする。以下ではこの定義を用いる。
+\item 連結演算は、列ベクトルを指定した順序で縦に並べる：
+$$
+\operatorname{concat}(v_1,\dots,v_H)
+:=\begin{pmatrix}v_1\\ \vdots\\ v_H\end{pmatrix}\in\R^{Hd_v},
+\quad v_a\in\R^{d_v}.
+$$
+\item 層正規化（LayerNorm）は、一つのトークン位置における隠れベクトルの
+$d$ 成分に作用する。$z=(z_1,\dots,z_d)^{\mathsf T}\in\R^d$ に対して、
+成分の平均と分散を次で定義する：
+$$
+\mu(z):=\frac{1}{d}\sum_{j=1}^{d}z_j,
+\qquad
+\sigma^2(z):=\frac{1}{d}\sum_{j=1}^{d}\bigl(z_j-\mu(z)\bigr)^2.
+$$
+固定定数 $\varepsilon>0$ により、$z$ の全成分が等しい場合も分母は正となる。
+正規化した成分と層正規化の出力は次のとおりである：
+$$
+\widehat z_j:=\frac{z_j-\mu(z)}{\sqrt{\sigma^2(z)+\varepsilon}},
+\qquad
+\bigl[\LN_{\gamma,\beta}(z)\bigr]_j
+:=\gamma_j\widehat z_j+\beta_j,
+\quad j=1,\dots,d,
+$$
+ここで $\gamma,\beta$ は、適用するモジュールのスケールとシフトを表す。
+
+
+学習可能なスケールとシフトを適用する前の成分は、次を満たす：
+$$
+\frac{1}{d}\sum_{j=1}^{d}\widehat z_j=0,
+\qquad
+\frac{1}{d}\sum_{j=1}^{d}\widehat z_j^2
+=\frac{\sigma^2(z)}{\sigma^2(z)+\varepsilon}.
+$$
+\end{itemize}
+
+
+\section{Transformer のアーキテクチャー}
+
+図\ref{fig:architecture}に全体構成とブロック内部を示す。
+各サブ層の前に層正規化を置く構成（Pre-LN）を用いる。
+$\LN^{(\ell,r)}$ は係数 $\gamma^{(\ell,r)},\beta^{(\ell,r)}$ を持つ層正規化を表す。
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[>=Stealth,font=\small,
+box/.style={draw=blue!45!black,fill=blue!4,rounded corners=2pt,minimum width=5cm,minimum height=0.85cm,align=center},
+detail/.style={box,minimum width=5.4cm,fill=teal!5,draw=teal!50!black},
+flow/.style={->,semithick},add/.style={circle,draw,minimum size=5mm,inner sep=0pt}]
+\node at (0,0.8) {全体の構成（$L=2$）};
+\node[box] (input) at (0,0) {入力列 $w_1,\dots,w_{N-1}$};
+\node[box] (embed) at (0,-1.25) {トークン埋め込み $+$ 位置埋め込み\\$h_i^{(0)}=E\delta(w_i)+p_i$};
+\node[box] (b1) at (0,-2.5) {Transformer ブロック $1$};
+\node[box] (b2) at (0,-3.75) {Transformer ブロック $2$};
+\node[box] (norm) at (0,-5) {最終層正規化\\$g_i=\LN^{(\mathrm{fin})}(h_i^{(2)})$};
+\node[box] (logit) at (0,-6.25) {語彙への線形写像\\$\ell_i=Ug_i+b\in\R^K$};
+\node[box] (prob) at (0,-7.5) {ソフトマックス\\次単語の分布 $p_\Theta(\,\cdot\mid w_1,\dots,w_i)$};
+\node[box] (loss) at (0,-8.85) {訓練：正解 $w_{i+1}$ との損失\\生成：分布から次単語を選択};
+\foreach \a/\b in {input/embed,embed/b1,b1/b2,b2/norm,norm/logit,logit/prob,prob/loss}
+  \draw[flow] (\a) -- (\b);
+\node at (7.7,0.8) {ブロック $\ell$ の内部};
+\node (hin) at (7.7,0) {入力 $h_i^{(\ell-1)}\in\R^d$};
+\node[detail] (ln1) at (7.7,-1) {層正規化 $\LN^{(\ell,1)}$};
+\node[detail,minimum height=1.05cm] (att) at (7.7,-2.4) {因果的多頭自己注意\\$H$ ヘッドを連結し $W_O^{(\ell)}$ で射影\\参照できる位置は $j\le i$ のみ};
+\node[add] (sum1) at (7.7,-3.6) {$+$};
+\node[right=1mm of sum1] {$r_i^{(\ell)}$};
+\node[detail] (ln2) at (7.7,-4.6) {層正規化 $\LN^{(\ell,2)}$};
+\node[detail,minimum height=1.05cm] (ff) at (7.7,-6) {位置ごとのフィードフォワード\\線形写像 $\to$ ReLU $\to$ 線形写像\\$d\to d_{\mathrm{ff}}\to d$};
+\node[add] (sum2) at (7.7,-7.2) {$+$};
+\node (hout) at (7.7,-8.15) {出力 $h_i^{(\ell)}\in\R^d$};
+\foreach \a/\b in {hin/ln1,ln1/att,att/sum1,sum1/ln2,ln2/ff,ff/sum2,sum2/hout}
+  \draw[flow] (\a) -- (\b);
+\draw[flow] (7.7,-0.4) -- (4.6,-0.4) |- (sum1.west);
+\draw[flow] (7.7,-4.05) -- (4.6,-4.05) |- (sum2.west);
+\node[rotate=90,font=\footnotesize,fill=white] at (4.6,-2) {残差接続};
+\node[rotate=90,font=\footnotesize,fill=white] at (4.6,-5.65) {残差接続};
+\end{tikzpicture}
+\caption{2層因果 Transformer の構成。文の添字 $m$ は省略した。
+右側のブロックを独立したパラメータで2回適用する。
+層正規化とフィードフォワードは位置ごとに作用し、自己注意が過去および現在の位置を結び付ける。}
+\label{fig:architecture}
+\end{figure}
+
+
+\subsection{単語のベクトル化}
+
+\subsubsection{ワンホット表現}
+
+各単語 $a\in\V$ に対し、$\delta(a)\in\R^K$ を
+第 $a$ 標準基底ベクトルとする。
+$$
+\delta(a)
+=\bigl(\delta(a)_j\bigr)_{j=1}^{K},
+\qquad
+\delta(a)_j:=
+\begin{cases}
+1, & j=a,\\
+0, & j\ne a.
+\end{cases}
+$$
+
+ベクトル $\delta(a)$ は、どの単語であるかという情報のみを表す。
+
+\subsubsection{トークン埋め込み行列}
+
+「入力と目標」で定義した $E$ を用いて、単語 $a$ の埋め込みを
+$e(a):=E\delta(a)\in\R^d$ とする。すなわち、$e(a)$ は $E$ の第 $a$ 列である。
+
+\subsubsection{位置埋め込み}
+
+$P$ の第 $i$ 列 $p_i$ は、位置 $i$ の情報を与える。
+
+文 $m$ の入力位置 $i$ に対し、
+$x^{(m)}_i := E\delta(w^{(m)}_i)+p_i \in\R^d$ と定める。
+ベクトル $x^{(m)}_1,\dots,x^{(m)}_{N-1}$ が Transformer の初期隠れ状態となる。
+
+
+
+
+
+\subsection{因果マスク}
+
+
+
+
+位置 $i$ では、モデルが参照できるのは位置 $1,\dots,i$ のみであり、
+位置 $i+1,\dots,N-1$ は参照できない。因果マスクを次で定義する：
+$$
+M_{ij}
+:=
+\begin{cases}
+0,
+&
+j\le i,
+\\
+-\infty,
+&
+j>i.
+\end{cases}
+$$
+
+アテンションスコアに $M_{ij}$ を加えることで、未来の位置 $j>i$ の
+ソフトマックス重みはすべて $0$ になる。したがって、位置 $i$ の表現は
+接頭辞 $w_1,\dots,w_i$ のみに依存する。これにより、未来の情報を漏らさずに
+すべての位置の次単語予測を同時に学習できる。
+
+\subsection{多頭自己注意層}
+
+初期状態を $h^{(m,0)}_i:=x^{(m)}_i$ とする。
+各ブロック $\ell=1,\dots,L$ で、アテンションの前に層正規化を適用する：
+$$
+\widetilde h^{(m,\ell-1)}_i
+:=
+\LN^{(\ell,1)}
+\left(
+h^{(m,\ell-1)}_i
+\right).
+$$
+
+以下では、この正規化済みの隠れ状態を用いる。
+\subsubsection{クエリ・キー・値}
+
+文 $m$、ヘッド $a$、位置 $i,j$ に対して、次を定義する：
+$$
+q^{(m,\ell,a)}_i := W^{(\ell,a)}_Q \widetilde h^{(m,\ell-1)}_i \in\R^{d_k},
+$$
+$$
+k^{(m,\ell,a)}_j := W^{(\ell,a)}_K \widetilde h^{(m,\ell-1)}_j \in\R^{d_k},
+$$
+$$
+v^{(m,\ell,a)}_j := W^{(\ell,a)}_V \widetilde h^{(m,\ell-1)}_j \in\R^{d_v}.
+$$
+
+\subsubsection{マスク付きアテンションスコア}
+
+クエリ位置 $i$ からキー位置 $j$ へのスコアは次で与えられる：
+$$
+c^{(m,\ell,a)}_{ij}
+:=
+\frac{
+\left(q^{(m,\ell,a)}_i\right)^{\mathsf T}
+k^{(m,\ell,a)}_j
+}{
+\sqrt{d_k}
+}
++
+M_{ij}.
+$$
+
+アテンション重みは次のとおりである：
+$$
+\alpha^{(m,\ell,a)}_{ij}
+:=
+\frac{
+\exp\left(c^{(m,\ell,a)}_{ij}\right)
+}{
+\displaystyle
+\sum_{j'=1}^{N-1}
+\exp\left(c^{(m,\ell,a)}_{ij'}\right)
+}.
+$$
+因果マスクにより、$j>i$ のとき
+$\alpha^{(m,\ell,a)}_{ij}=0$ となる。位置 $i$ におけるヘッド $a$ の出力は
+$$
+o^{(m,\ell,a)}_i
+:=
+\sum_{j=1}^{i}
+\alpha^{(m,\ell,a)}_{ij}
+v^{(m,\ell,a)}_j
+\in\R^{d_v}.
+$$
+
+すべてのヘッドの出力を連結する：
+$$
+o^{(m,\ell)}_i
+:=
+\operatorname{concat}
+\left(
+o^{(m,\ell,1)}_i,
+\dots,
+o^{(m,\ell,H)}_i
+\right)
+\in\R^{Hd_v}.
+$$
+
+次に出力射影を適用する：
+$a^{(m,\ell)}_i := W^{(\ell)}_O o^{(m,\ell)}_i \in\R^d.$ 最後に残差接続で入力を加える：
+$r^{(m,\ell)}_i := h^{(m,\ell-1)}_i + a^{(m,\ell)}_i.$
+
+\subsection{フィードフォワードネットワーク}
+
+ブロック内の二つ目の層正規化を適用する：
+$$
+\widetilde r^{(m,\ell)}_i
+:=
+\LN^{(\ell,2)}
+\left(
+r^{(m,\ell)}_i
+\right).
+$$
+
+フィードフォワードネットワークは各位置に独立に適用される。
+
+次で定義する：
+$$
+f^{(m,\ell)}_i
+:=
+W^{(\ell)}_2
+\ReLU
+\left(
+W^{(\ell)}_1
+\widetilde r^{(m,\ell)}_i
++
+b^{(\ell)}_1
+\right)
++
+b^{(\ell)}_2
+\in\R^d.
+$$
+
+続いて、残差接続で入力を加える：
+$h^{(m,\ell)}_i := r^{(m,\ell)}_i + f^{(m,\ell)}_i.$ これが Transformer ブロック $\ell$ の出力となる。
+\subsection{最終正規化と語彙確率}
+
+ここでは、出力層の直前にも層正規化を適用する。次で定義する：
+$$
+g^{(m)}_i
+:=
+\LN^{(\mathrm{fin})}
+\left(
+h^{(m,L)}_i
+\right).
+$$
+
+位置 $i$ におけるロジット（正規化前のスコア）は
+$\ell^{(m)}_i := Ug^{(m)}_i+b \in\R^K.$
+
+次単語の候補 $a\in\V$ に対して、
+$$
+p_\Theta
+\left(
+a
+\mid
+w^{(m)}_1,\dots,w^{(m)}_i
+\right)
+:=
+\frac{
+\exp\left(\ell^{(m)}_{i,a}\right)
+}{
+\displaystyle
+\sum_{c=1}^{K}
+\exp\left(\ell^{(m)}_{i,c}\right)
+}.
+$$
+
+したがって、位置 $i$ のベクトルから位置 $i+1$ の単語を予測する。
+
+例えば、
+$$
+g^{(m)}_1 \quad\text{から予測する単語は}\quad w^{(m)}_2,
+$$
+$$
+g^{(m)}_2 \quad\text{から予測する単語は}\quad w^{(m)}_3,
+$$
+一般には、
+$$
+g^{(m)}_i \quad\text{から予測する単語は}\quad w^{(m)}_{i+1}.
+$$
+
+\section{学習と予測}
+
+訓練時には、各入力列 $u^{(m)}$ の全位置を並列に処理する。
+因果マスクにより、位置 $i$ の予測は位置 $1,\dots,i$ のみに依存し、
+その予測を目標 $y^{(m)}_i$ と比較する。
+
+\subsection{全位置にわたる損失}
+
+文 $m$ に対する負の対数尤度を次で定義する：
+$$
+L_m(\Theta)
+:=
+-
+\sum_{i=1}^{N-1}
+\log
+p_\Theta
+\left(
+w^{(m)}_{i+1}
+\mid
+w^{(m)}_1,\dots,w^{(m)}_i
+\right).
+$$
+
+この損失は、第 $2$ 単語から第 $N$ 単語までの予測をすべて含む。
+訓練データ全体の損失は
+$$
+{
+L(\Theta)
+:=
+-
+\sum_{m=1}^{M}
+\sum_{i=1}^{N-1}
+\log
+p_\Theta
+\left(
+w^{(m)}_{i+1}
+\mid
+w^{(m)}_1,\dots,w^{(m)}_i
+\right).
+}
+$$
+
+最小値が達成されると仮定すると、学習済みパラメータの組は形式的に次のように書ける：
+$$
+{
+\Theta^\star
+\in
+\argmin_{\Theta}
+L(\Theta).
+}
+$$
+
+実際には、確率的勾配に基づく手法によって数値的に最適化する。
+
+\subsection{学習後の予測}
+
+学習済みのモデルに、次の接頭辞が与えられたとする：
+$x_1,\dots,x_t, \quad 1\le t\le N-1.$
+
+次単語の確率分布は
+$$
+p_{\Theta^\star}
+\left(
+a
+\mid
+x_1,\dots,x_t
+\right),
+\qquad
+a\in\V.
+$$
+
+確率が最大の単語を選ぶ貪欲法による予測は次で与えられる（同率の場合は一つを選ぶ）：
+$$
+{
+\widehat{x}_{t+1}
+:=
+\argmax_{a\in\V}
+p_{\Theta^\star}
+\left(
+a
+\mid
+x_1,\dots,x_t
+\right).
+}
+$$
+
+予測した単語を接頭辞の末尾に加え、モデルを再び適用することで、
+次の自己回帰生成が得られる。ただし、ここで定義した位置埋め込みを使う場合、
+各回の入力長は $N-1$ 以下とする：
+$$
+x_1,\dots,x_t
+\longrightarrow
+\widehat{x}_{t+1}
+\longrightarrow
+\widehat{x}_{t+2}
+\longrightarrow
+\cdots.
+$$
+
+一方、訓練時にはデータセット内の正しい過去の単語を接頭辞として用いる。
+これは教師強制（teacher forcing）と呼ばれる標準的な学習方法である。
+\end{document}
+
