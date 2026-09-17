@@ -4,11 +4,17 @@ Transformer from scratch.
 
 ## セットアップ
 
+- VSCode. おすすめされる拡張機能を入れる.
 - [uv](https://docs.astral.sh/uv/)のインストール
-- `uv sync`
-- `uv run nbstripout --install` (Jupyterの出力をGit管理から除外する設定)
-- `uv run pre-commit install` (コミット時の自動チェック設定)
-- `uv run jupyter notebook`: jupyterサーバー起動
+- `uv sync` ライブラリのインストール
+- `uv run nbstripout --install` Jupyterの出力をGit管理から除外する設定
+- `uv run pre-commit install` コミット時の自動チェック設定
+- [just](https://github.com/casey/just)のインストール
+
+## 開発
+
+- `uv run [file.py]` それを実行
+- `just` 型チェックとフォーマットなど
 
 ## Jupyter Notebook (.ipynb) に関する注意
 
