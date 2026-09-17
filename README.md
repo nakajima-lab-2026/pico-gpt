@@ -4,26 +4,23 @@ Transformer from scratch.
 
 ## セットアップ
 
-- VSCode. おすすめされる拡張機能を入れる.
-- [uv](https://docs.astral.sh/uv/)のインストール
-- `uv sync` ライブラリのインストール
-- `uv run nbstripout --install` Jupyterの出力をGit管理から除外する設定
-- `uv run pre-commit install` コミット時の自動チェック設定
-- [just](https://github.com/casey/just)のインストール
+- VSCode: おすすめされる拡張機能を入れる
+- [uv](https://docs.astral.sh/uv/) のインストール
+- [just](https://github.com/casey/just) のインストール
+- `just setup`（依存関係の同期、Git フィルター、pre-commit の初期化）
 
-## 開発
+## 開発時に使う主なコマンド
 
-- `uv run [file.py]` それを実行
-- `just` 型チェックとフォーマットなど
+- `uv run [file.py]` そのプログラム実行
+- `just` 型チェックとコードフォーマット
 
-## Jupyter Notebook (.ipynb) に関する注意
+## Jupyter Notebookに関する注意
 
-このリポジトリでは、`.ipynb` ファイルの実行結果やメタデータを Git 管理から自動的に除外（Strip）する設定を導入している。ローカルでセルを実行するたびにGit logが積み重なるのを防ぐため。
+このリポジトリでは、`.ipynb` ファイルの実行結果やメタデータを Git 管理から自動的に除外する設定を導入している。
 
 ### 導入されている仕組み
-- nbstripout: コミット時にセルの実行結果や実行回数を自動で削除。
-- Git Filter: `git add`時にWorktreeはそのまま、Staging Areaから削除
-- pre-commit: 全てのノートブックが「クリーンな状態」でコミットされているかを自動チェック
+
+Git Filter (`nbstripout`): `git add` / `git commit` 時に手元（Working Tree）の表示はそのまま維持しつつ、Git の管理対象（Staging Area）からのみ出力を自動的に除外する。手元の実行結果やグラフが消えることはない。
 
 ### 手動で出力を削除する場合
 

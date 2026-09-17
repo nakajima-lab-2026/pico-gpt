@@ -5,12 +5,9 @@ repos:
     rev: v5.0.0
     hooks:
       - id: trailing-whitespace
+        exclude: \.ipynb$
       - id: end-of-file-fixer
+        exclude: \.ipynb$
       - id: check-yaml
       - id: check-added-large-files
         args: ['--maxkb=10000']
-
-  - repo: https://github.com/kynan/nbstripout
-    rev: 0.8.1
-    hooks:
-      - id: nbstripout
