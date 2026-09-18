@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from abc import ABC, abstractmethod
 from typing import Any
 
 import numpy as np
@@ -7,14 +8,15 @@ import numpy as np
 from lib.tensor import Parameter, Tensor
 
 
-class Module:
-    def forward(self, *args: Any, **kwargs: Any) -> Any:
-        """サブクラスが定義すること"""
-        raise NotImplementedError
+class Module(ABC):
+    # __call__を定義すると戻り値の型がAnyにならざるを得ないのでやらない。
+
+    @abstractmethod
+    def forward(self, *args: Any, **kwargs: Any) -> Any: ...
 
     def parameters(self) -> list[Parameter]:
         params: list[Parameter] = []
-        seen: set[int] = set()
+        seen: set[int] = {id(self)}
 
         def collect(value: Any) -> None:
             if isinstance(value, Parameter):
@@ -22,8 +24,10 @@ class Module:
                     seen.add(id(value))
                     params.append(value)
             elif isinstance(value, Module):
-                for child in vars(value).values():
-                    collect(child)
+                if id(value) not in seen:
+                    seen.add(id(value))
+                    for child in vars(value).values():
+                        collect(child)
             elif isinstance(value, (list, tuple)):
                 for child in value:
                     collect(child)
@@ -49,14 +53,15 @@ class Linear(Module):
         self,
         in_features: int,
         out_features: int,
-        seed: int = 0,
+        rng: np.random.Generator | None = None,
     ) -> None:
-        rng = np.random.default_rng(seed)
-
+        if rng is None:
+            rng = np.random.default_rng()
+        scale = 1.0 / np.sqrt(in_features)
         self.weight = Parameter(
             rng.normal(
-                0,
-                np.sqrt(2 / in_features),
+                0.0,
+                scale,
                 size=(in_features, out_features),
             )
         )

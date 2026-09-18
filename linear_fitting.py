@@ -2,12 +2,13 @@ from __future__ import annotations
 
 import numpy as np
 
-from lib import Linear, Tensor
+from lib.nn import Linear
+from lib.tensor import Tensor
 
 
 def main() -> None:
     # X（データセット）からYへの線形変換のパラメーターを学習する例
-    rng = np.random.default_rng(1)
+    rng = np.random.default_rng(777)
     batch_size = 256
     in_features = 3
     out_features = 2
@@ -27,7 +28,7 @@ def main() -> None:
 
     x = Tensor(x_data)
     target = Tensor(y_data)
-    model = Linear(in_features=in_features, out_features=out_features, seed=2)
+    model = Linear(in_features=in_features, out_features=out_features, rng=rng)
 
     learning_rate = 0.05
     for step in range(301):

@@ -1,4 +1,4 @@
-default: fix check
+default: fix check test
 
 setup:
   uv sync
@@ -12,3 +12,6 @@ fix:
 check:
   uv run ruff check
   uv run pyright
+
+test:
+  uv run pytest
