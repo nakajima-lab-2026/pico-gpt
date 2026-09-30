@@ -10,6 +10,8 @@ from lib.model import Decoder
 
 def main() -> None:
     # 仮データ: README.md を文字単位で切る。長谷川くんのデータが来たら差し替える
+    # TODO(竹内): data/ の単語データ（lib/tokenizer.py の Tokenizer, load_sentences）に差し替える。
+    #   1 単語 = 1 トークン・句読点なしで 1 文 = 7 単語 (N = 7) なので、seq_len = 6、vocab_size = 153 になる
     text = Path("README.md").read_text(encoding="utf-8")
     chars = sorted(set(text))
     vocab_size = len(chars)  # ノートの K
@@ -50,6 +52,7 @@ def main() -> None:
     print(f"parameters         {len(model.parameters())} tensors, {n_numbers} numbers")
 
     # 動作確認: 同じ 1 文で数回更新して、損失が下がるか見る（学習の回し方はセミナーで決める）
+    # TODO(竹内): 今は 1 文だけで学習している。1000 文（ノートの M）の回し方を決めて書き換える
     print(f"\nlog K              = {np.log(vocab_size):.4f}  (expected loss before training)")
     learning_rate = 0.1
     for step in range(51):
