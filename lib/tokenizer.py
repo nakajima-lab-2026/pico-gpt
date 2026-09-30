@@ -30,6 +30,7 @@ class Tokenizer:
         return np.array([self.stoi[w] for w in re.findall(r"[a-z]+", text)])
 
     def decode(self, ids: np.ndarray) -> str:
+        # 確認用: 番号列を単語の文に戻して、encode の結果を目で確かめるために書いた。学習では使わない
         return " ".join(self.words[i] for i in ids)
 
 
