@@ -1,6 +1,6 @@
 # Pico GPT
 
-Transformer from scratch.
+**`numpy`しか使わないTransformer**
 
 ## セットアップ
 
@@ -9,8 +9,10 @@ Transformer from scratch.
 - [just](https://github.com/casey/just) のインストール
 - `just setup`（依存関係の同期、Git フィルター、pre-commit の初期化）
 
-## 開発時に使う主なコマンド
+## 開発ワークフロー
 
+- `xxx.ipynb`ファイルを置いてVSCodeで開く。右上のカーネル選択で`pico-gpt`を選んでコードをいろいろ試す
+- まとまったロジックが書けたら`xxx.py`ファイルに清書する
 - `uv run [file.py]` そのプログラム実行
 - `just` 型チェックとコードフォーマット
 
