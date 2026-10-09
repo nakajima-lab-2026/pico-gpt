@@ -389,3 +389,21 @@ class TestAutogradGraph:
         y.backward()
         assert y.data == 6.0
         assert x.grad == 5.0
+
+
+@pytest.mark.parametrize("axis", [0, -1, -2])
+def test_concatenate_forward_backward_with_shared_tensor(axis: int) -> None:
+    rng = np.random.default_rng(0)
+    a = Tensor(rng.normal(size=(2, 3)))
+    b = Tensor(rng.normal(size=(2, 3)))
+    out = Tensor.concatenate([a, b, a], axis=axis)
+    weights = rng.normal(size=out.shape).astype(np.float32)
+    (out * Tensor(weights)).sum().backward()
+    a_t = torch.tensor(a.data, requires_grad=True)
+    b_t = torch.tensor(b.data, requires_grad=True)
+    out_t = torch.cat([a_t, b_t, a_t], dim=axis)
+    (out_t * torch.tensor(weights)).sum().backward()
+    assert a_t.grad is not None and b_t.grad is not None
+    np.testing.assert_allclose(out.data, out_t.detach().numpy(), atol=1e-6)
+    np.testing.assert_allclose(a.grad, a_t.grad.numpy(), atol=1e-6)
+    np.testing.assert_allclose(b.grad, b_t.grad.numpy(), atol=1e-6)
