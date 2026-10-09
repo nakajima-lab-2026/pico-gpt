@@ -24,6 +24,12 @@ def cross_entropy(
     logits: Tensor,
     targets: np.ndarray,
 ) -> Tensor:
+    """正解IDの平均NLL（公開教材3.1）。最後の軸を語彙Kとして全ての文・位置で平均する。
+
+    -log softmax(logits)[target] = logsumexp(logits) - logits[target]。
+    固定データでは平均NLLの最小化と尤度の最大化は同じ解を持つ。
+    Decoderの列ロジット (..., K, T) は呼び出し側で (..., T, K) に転置する。
+    """
     vocab_size = logits.shape[-1]
 
     logits = logits.reshape(-1, vocab_size)

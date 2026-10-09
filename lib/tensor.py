@@ -220,6 +220,19 @@ class Tensor:
         out._backward = _backward
         return out
 
+    @staticmethod
+    def concatenate(tensors: list[Tensor], axis: int = 0) -> Tensor:
+        """ヘッドの列ベクトルを縦に連結する。逆伝播では勾配を元の各ヘッドへ分配する。"""
+        out = Tensor(np.concatenate([t.data for t in tensors], axis=axis), tuple(tensors))
+        boundaries = np.cumsum([t.shape[axis] for t in tensors[:-1]])
+
+        def _backward() -> None:
+            for t, grad in zip(tensors, np.split(out.grad, boundaries, axis=axis), strict=True):
+                t.grad += grad
+
+        out._backward = _backward
+        return out
+
     def sum(
         self,
         axis: int | tuple[int, ...] | None = None,
