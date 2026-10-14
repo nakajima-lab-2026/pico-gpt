@@ -75,7 +75,7 @@ class Attention(Module):
         q = self.W_q.forward(h_tilde)
         k = self.W_k.forward(h_tilde)
         v = self.W_v.forward(h_tilde)
-        scores = q @ k.swapaxes(-1, -2) / float(np.sqrt(self.d_k))
+        scores = q @ k.mT / float(np.sqrt(self.d_k))
         scores = scores + Tensor(causal_mask(h_tilde.shape[-2]))
         attn = softmax(scores, axis=-1)
         return attn @ v

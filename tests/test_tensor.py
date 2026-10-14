@@ -17,11 +17,6 @@ class TestTensorBasics:
         assert t.shape == (2, 3, 4)
         assert t.ndim == 3
 
-    def test_transpose_property_T(self) -> None:
-        t = Tensor([[1, 2, 3], [4, 5, 6]])
-        assert t.T.shape == (3, 2)
-        assert np.array_equal(t.T.data, np.array([[1, 4], [2, 5], [3, 6]], dtype=np.float32))
-
 
 class TestArithmeticOperations:
     def test_addition_forward_and_backward(self) -> None:
@@ -158,37 +153,6 @@ class TestShapeOperations:
 
         (out * 2.0).sum().backward()
         assert np.array_equal(x.grad, np.full(12, 2.0, dtype=np.float32))
-
-    def test_transpose_default_inverts_all_axes(self) -> None:
-        data = np.arange(24, dtype=np.float32).reshape(2, 3, 4)
-        x = Tensor(data)
-        out = x.transpose()
-        assert out.shape == (4, 3, 2)
-
-        out.sum().backward()
-        assert np.array_equal(x.grad, np.ones((2, 3, 4), dtype=np.float32))
-
-    def test_transpose_custom_axes(self) -> None:
-        data = np.arange(24, dtype=np.float32).reshape(2, 3, 4)
-        x = Tensor(data)
-        out = x.transpose(2, 0, 1)
-        assert out.shape == (4, 2, 3)
-
-        weights = np.arange(24, dtype=np.float32).reshape(4, 2, 3)
-        (out * Tensor(weights)).sum().backward()
-        assert np.array_equal(x.grad, np.transpose(weights, (1, 2, 0)))
-
-    def test_transpose_negative_axes(self) -> None:
-        data = np.arange(24, dtype=np.float32).reshape(2, 3, 4)
-        x = Tensor(data)
-        out = x.transpose(0, -1, -2)
-        assert out.shape == (2, 4, 3)
-
-        weights = np.arange(24, dtype=np.float32).reshape(2, 4, 3)
-        (out * Tensor(weights)).sum().backward()
-
-        expected_grad = np.transpose(weights, (0, 2, 1))
-        assert np.array_equal(x.grad, expected_grad)
 
     def test_swapaxes_is_symmetric(self) -> None:
         data = np.arange(6, dtype=np.float32).reshape(2, 3)

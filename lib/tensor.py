@@ -32,7 +32,7 @@ class Tensor:
 
     data: np.ndarray
     grad: np.ndarray
-    _prev: set[Tensor]
+    _prev: tuple[Tensor, ...]
     _backward: Callable[[], None]
 
     def __init__(
@@ -43,7 +43,7 @@ class Tensor:
         self.data = np.asarray(data, dtype=np.float32)
         self.grad = np.zeros_like(self.data, dtype=np.float32)
 
-        self._prev = set(_children)
+        self._prev = _children
         self._backward = lambda: None
 
     @property
@@ -55,8 +55,9 @@ class Tensor:
         return self.data.ndim
 
     @property
-    def T(self) -> Tensor:
-        return self.transpose()
+    def mT(self) -> Tensor:
+        "2次元以上のTensorにおいて最後の2軸を入れ替える（転置）"
+        return self.swapaxes(-1, -2)
 
     def __repr__(self) -> str:
         return f"=== Tensor {self.data.shape} ===\ndata=\n{self.data}\ngrad=\n{self.grad}\n====================="
@@ -182,31 +183,6 @@ class Tensor:
         if len(shape) == 1 and isinstance(shape[0], (tuple, list)):
             return tuple(int(s) for s in shape[0])
         return tuple(int(s) for s in shape)
-
-    @staticmethod
-    def _normalize_axes(axes: tuple[Any, ...], ndim: int) -> tuple[int, ...]:
-        if not axes:
-            raw_axes = tuple(reversed(range(ndim)))
-        elif len(axes) == 1 and isinstance(axes[0], (tuple, list)):
-            raw_axes = tuple(int(a) for a in axes[0])
-        else:
-            raw_axes = tuple(int(a) for a in axes)
-
-        return tuple(a % ndim for a in raw_axes)
-
-    def transpose(self, *axes: int | tuple[int, ...] | list[int]) -> Tensor:
-        target_axes = self._normalize_axes(axes, self.data.ndim)
-        inv_axes = tuple(int(i) for i in np.argsort(target_axes))
-        out = Tensor(
-            np.transpose(self.data, target_axes),
-            (self,),
-        )
-
-        def _backward() -> None:
-            self.grad += np.transpose(out.grad, inv_axes)
-
-        out._backward = _backward
-        return out
 
     def swapaxes(self, axis1: int, axis2: int) -> Tensor:
         out = Tensor(
