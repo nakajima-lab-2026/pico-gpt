@@ -4,15 +4,14 @@ from lib.tensor import Tensor
 
 
 def softmax(x: Tensor, axis: int = -1) -> Tensor:
-    # x_iが大きければexp(x_i)でオーバーフローする可能性があるので、最大値を引いてからexpする
+    # safe-softmax. 詳しくはノートブックで
     m = np.max(
         x.data,
         axis=axis,
         keepdims=True,
     )
-    shifted = x - m  # 全て0以下
-    exp = shifted.exp()  # 全て[0, 1]の範囲
-    # exp(m)が分母分子相殺するからこれでいい
+    shifted = x - m
+    exp = shifted.exp()
     return exp / exp.sum(axis=axis, keepdims=True)
 
 
@@ -29,6 +28,7 @@ def cross_entropy(
     logits = logits.reshape(-1, vocab_size)
     targets = targets.reshape(-1)
 
+    # logsumexp trick. 詳しくはノートブックで
     m = np.max(
         logits.data,
         axis=-1,
