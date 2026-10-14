@@ -222,7 +222,6 @@ class Tensor:
 
     @staticmethod
     def concatenate(tensors: list[Tensor], axis: int = 0) -> Tensor:
-        """ヘッドの列ベクトルを縦に連結する。逆伝播では勾配を元の各ヘッドへ分配する。"""
         out = Tensor(np.concatenate([t.data for t in tensors], axis=axis), tuple(tensors))
         boundaries = np.cumsum([t.shape[axis] for t in tensors[:-1]])
 
