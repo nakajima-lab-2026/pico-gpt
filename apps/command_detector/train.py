@@ -52,9 +52,9 @@ def main() -> None:
     n_numbers = sum(p.data.size for p in model.parameters())
     print(f"parameters={n_numbers} ({n_numbers * 4 / 1024:.2f} KB)")
 
-    n_epochs = 1
-    batch_size = 64
-    learning_rate = 0.1
+    n_epochs = 2
+    batch_size = 128
+    learning_rate = 0.01
     log_every = 100
     for epoch in range(n_epochs):
         order = rng.permutation(len(train_ids))
