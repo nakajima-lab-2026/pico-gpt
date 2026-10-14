@@ -1,6 +1,6 @@
 import numpy as np
 
-from lib.tensor import Tensor
+from pico_gpt.tensor import Tensor
 
 
 def softmax(x: Tensor, axis: int = -1) -> Tensor:

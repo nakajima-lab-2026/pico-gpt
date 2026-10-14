@@ -5,7 +5,7 @@ from typing import Any
 
 import numpy as np
 
-from lib.tensor import Parameter, Tensor
+from pico_gpt.tensor import Parameter, Tensor
 
 
 class Module(ABC):

@@ -5,8 +5,8 @@ from typing import Any
 import numpy as np
 import pytest
 
-from lib.nn import Module
-from lib.tensor import Parameter, Tensor
+from pico_gpt.nn import Module
+from pico_gpt.tensor import Parameter, Tensor
 
 
 def test_module_is_abstract() -> None:

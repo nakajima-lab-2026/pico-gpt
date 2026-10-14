@@ -2,6 +2,8 @@
 
 **`numpy`しか使わないTransformer**
 
+数理モデル：[次単語予測のための2層因果 Transformer](./refs/math_in_transformer.pdf)
+
 ## セットアップ
 
 - VSCode: おすすめされる拡張機能を入れる
@@ -13,8 +15,9 @@
 
 - `xxx.ipynb`ファイルを置いてVSCodeで開く。右上のカーネル選択で`pico-gpt`を選んでコードをいろいろ試す
 - まとまったロジックが書けたら`xxx.py`ファイルに清書する
-- `uv run [file.py]` そのプログラム実行
+- `cd apps/<app> && uv run main.py` アプリを実行
 - `just` 型チェックとコードフォーマット
+- アプリケーションによらない共通ロジックは `src/pico_gpt`以下
 
 ## Jupyter Notebookに関する注意
 

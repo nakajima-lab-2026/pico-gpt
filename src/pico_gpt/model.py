@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import numpy as np
 
-from lib.functional import relu, softmax
-from lib.nn import Linear, Module
-from lib.tensor import Parameter, Tensor
+from pico_gpt.functional import relu, softmax
+from pico_gpt.nn import Linear, Module
+from pico_gpt.tensor import Parameter, Tensor
 
 # https://njimamath.github.io/Lectures/miscellany/transformer/transformer.html
 

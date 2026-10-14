@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from lib.model import Decoder
+from pico_gpt.model import Decoder
 
 
 def test_decoder_does_not_look_at_the_future() -> None:

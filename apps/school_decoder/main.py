@@ -3,10 +3,10 @@ from __future__ import annotations
 from pathlib import Path
 
 import numpy as np
+from tokenizer import Tokenizer, load_sentences
 
-from lib.functional import cross_entropy
-from lib.model import Decoder
-from lib.tokenizer import Tokenizer, load_sentences
+from pico_gpt.functional import cross_entropy
+from pico_gpt.model import Decoder
 
 DATA_DIR = Path(__file__).resolve().parent / "data"
 

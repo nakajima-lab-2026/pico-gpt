@@ -3,7 +3,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from lib.tensor import Tensor, unbroadcast
+from pico_gpt.tensor import Tensor, unbroadcast
 
 
 class TestTensorBasics:

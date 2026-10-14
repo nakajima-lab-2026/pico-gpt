@@ -28,7 +28,7 @@ def unbroadcast(
 
 class Tensor:
     """
-    微分可能な原始的な演算をTensorに置く。それらの組み合わせ（Softmaxなど）は`lib.functional`に。\n
+    微分可能な原始的な演算をTensorに置く。それらの組み合わせ（Softmaxなど）は`pico_gpt.functional`に。\n
     """
 
     data: np.ndarray
