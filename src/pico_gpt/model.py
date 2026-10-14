@@ -52,6 +52,10 @@ def causal_mask(seq_len: int) -> np.ndarray:
     return np.triu(np.full((seq_len, seq_len), -np.inf), k=1)
 
 
+def padding_mask(input_ids: np.ndarray, pad_id: int) -> np.ndarray:
+    return np.where(input_ids == pad_id, -np.inf, 0.0)[..., np.newaxis, :]
+
+
 class Attention(Module):
     W_q: Linear
     W_k: Linear
@@ -71,12 +75,11 @@ class Attention(Module):
         self.W_k = Linear(d_model, d_k, bias=False, rng=rng)
         self.W_v = Linear(d_model, d_v, bias=False, rng=rng)
 
-    def forward(self, h_tilde: Tensor) -> Tensor:
+    def forward(self, h_tilde: Tensor, mask: np.ndarray) -> Tensor:
         q = self.W_q.forward(h_tilde)
         k = self.W_k.forward(h_tilde)
         v = self.W_v.forward(h_tilde)
-        scores = q @ k.mT / float(np.sqrt(self.d_k))
-        scores = scores + causal_mask(h_tilde.shape[-2])
+        scores = q @ k.mT / float(np.sqrt(self.d_k)) + mask
         attn = softmax(scores, axis=-1)
         return attn @ v
 
@@ -98,8 +101,8 @@ class MultiHeadAttention(Module):
         self.heads = [Attention(d_model, d_k, d_v, rng) for _ in range(n_heads)]
         self.W_o = Linear(n_heads * d_v, d_model, bias=False, rng=rng)
 
-    def forward(self, h_tilde: Tensor) -> Tensor:
-        outputs = [head.forward(h_tilde) for head in self.heads]
+    def forward(self, h_tilde: Tensor, mask: np.ndarray) -> Tensor:
+        outputs = [head.forward(h_tilde, mask) for head in self.heads]
         o = Tensor.concatenate(outputs, axis=-1)
         return self.W_o.forward(o)
 
@@ -128,8 +131,8 @@ class Block(Module):
         self.ffn1 = Linear(d_model, d_ff, rng=rng)
         self.ffn2 = Linear(d_ff, d_model, rng=rng)
 
-    def forward(self, h: Tensor) -> Tensor:
-        r = h + self.attn.forward(self.ln1.forward(h))
+    def forward(self, h: Tensor, mask: np.ndarray) -> Tensor:
+        r = h + self.attn.forward(self.ln1.forward(h), mask)
         f = self.ffn2.forward(relu(self.ffn1.forward(self.ln2.forward(r))))
         return r + f
 
@@ -160,8 +163,42 @@ class Decoder(Module):
         self.to_logits = Linear(d_model, vocab_size, rng=rng)
 
     def forward(self, input_ids: np.ndarray) -> Tensor:
+        mask = causal_mask(input_ids.shape[-1])
         h = self.embedding.forward(input_ids)
         for block in self.blocks:
-            h = block.forward(h)
+            h = block.forward(h, mask)
         g = self.ln_fin.forward(h)
         return self.to_logits.forward(g)
+
+
+class Encoder(Module):
+    embedding: Embedding
+    blocks: list[Block]
+    ln_fin: LayerNorm
+
+    def __init__(
+        self,
+        vocab_size: int,
+        pad_id: int,
+        seq_len: int,
+        d_model: int,
+        n_heads: int,
+        d_k: int,
+        d_v: int,
+        d_ff: int,
+        n_layers: int = 2,
+        rng: np.random.Generator | None = None,
+    ) -> None:
+        if rng is None:
+            rng = np.random.default_rng()
+        self.pad_id = pad_id
+        self.embedding = Embedding(vocab_size, seq_len, d_model, rng)
+        self.blocks = [Block(d_model, n_heads, d_k, d_v, d_ff, rng) for _ in range(n_layers)]
+        self.ln_fin = LayerNorm(d_model)
+
+    def forward(self, input_ids: np.ndarray) -> Tensor:
+        mask = padding_mask(input_ids, self.pad_id)
+        h = self.embedding.forward(input_ids)
+        for block in self.blocks:
+            h = block.forward(h, mask)
+        return self.ln_fin.forward(h)
