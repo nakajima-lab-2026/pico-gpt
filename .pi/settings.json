@@ -1,0 +1,5 @@
+{
+  "packages": [
+    "npm:pi-typst@0.0.6"
+  ]
+}

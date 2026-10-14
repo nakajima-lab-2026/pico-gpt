@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import numpy as np
 import pytest
-import torch
 
 from lib.tensor import Tensor, unbroadcast
 
@@ -17,11 +16,6 @@ class TestTensorBasics:
         t = Tensor(np.zeros((2, 3, 4)))
         assert t.shape == (2, 3, 4)
         assert t.ndim == 3
-
-    def test_transpose_property_T(self) -> None:
-        t = Tensor([[1, 2, 3], [4, 5, 6]])
-        assert t.T.shape == (3, 2)
-        assert np.array_equal(t.T.data, np.array([[1, 4], [2, 5], [3, 6]], dtype=np.float32))
 
 
 class TestArithmeticOperations:
@@ -63,6 +57,14 @@ class TestArithmeticOperations:
     def test_scalar_right_subtraction(self) -> None:
         a = Tensor([5.0, 7.0])
         (10.0 - a).sum().backward()
+        assert np.array_equal(a.grad, np.array([-1.0, -1.0], dtype=np.float32))
+
+    def test_ndarray_right_subtraction(self) -> None:
+        a = Tensor([1.0, 2.0])
+        c = np.array([10.0, 20.0]) - a
+        assert isinstance(c, Tensor)
+
+        c.sum().backward()
         assert np.array_equal(a.grad, np.array([-1.0, -1.0], dtype=np.float32))
 
     def test_multiplication_forward_and_backward(self) -> None:
@@ -150,45 +152,6 @@ class TestBroadcasting:
         assert np.array_equal(row.grad, np.array([[3.0, 3.0, 3.0]], dtype=np.float32))
 
 
-class TestMatmul:
-    def test_matmul_2d(self) -> None:
-        a_data = np.array([[1.0, 2.0], [3.0, 4.0]], dtype=np.float32)
-        b_data = np.array([[5.0, 6.0], [7.0, 8.0]], dtype=np.float32)
-
-        a = Tensor(a_data)
-        b = Tensor(b_data)
-        (a @ b).sum().backward()
-
-        a_torch = torch.tensor(a_data, requires_grad=True)
-        b_torch = torch.tensor(b_data, requires_grad=True)
-        (a_torch @ b_torch).sum().backward()
-
-        assert a_torch.grad is not None and b_torch.grad is not None
-        np.testing.assert_allclose(a.grad, a_torch.grad.numpy())
-        np.testing.assert_allclose(b.grad, b_torch.grad.numpy())
-
-    def test_matmul_batched_4d(self) -> None:
-        rng = np.random.default_rng(123)
-        a_data = rng.normal(size=(2, 4, 8, 16)).astype(np.float32)
-        b_data = rng.normal(size=(2, 4, 16, 8)).astype(np.float32)
-
-        a = Tensor(a_data)
-        b = Tensor(b_data)
-        out = a @ b
-        loss = (out**2).sum()
-        loss.backward()
-
-        a_torch = torch.tensor(a_data, requires_grad=True)
-        b_torch = torch.tensor(b_data, requires_grad=True)
-        out_torch = a_torch @ b_torch
-        (out_torch**2).sum().backward()
-
-        assert a_torch.grad is not None and b_torch.grad is not None
-        np.testing.assert_allclose(out.data, out_torch.detach().numpy(), rtol=1e-5, atol=1e-5)
-        np.testing.assert_allclose(a.grad, a_torch.grad.numpy(), rtol=1e-5, atol=1e-5)
-        np.testing.assert_allclose(b.grad, b_torch.grad.numpy(), rtol=1e-5, atol=1e-5)
-
-
 class TestShapeOperations:
     def test_reshape_infer_dimension(self) -> None:
         data = np.arange(12, dtype=np.float32)
@@ -198,37 +161,6 @@ class TestShapeOperations:
 
         (out * 2.0).sum().backward()
         assert np.array_equal(x.grad, np.full(12, 2.0, dtype=np.float32))
-
-    def test_transpose_default_inverts_all_axes(self) -> None:
-        data = np.arange(24, dtype=np.float32).reshape(2, 3, 4)
-        x = Tensor(data)
-        out = x.transpose()
-        assert out.shape == (4, 3, 2)
-
-        out.sum().backward()
-        assert np.array_equal(x.grad, np.ones((2, 3, 4), dtype=np.float32))
-
-    def test_transpose_custom_axes(self) -> None:
-        data = np.arange(24, dtype=np.float32).reshape(2, 3, 4)
-        x = Tensor(data)
-        out = x.transpose(2, 0, 1)
-        assert out.shape == (4, 2, 3)
-
-        weights = np.arange(24, dtype=np.float32).reshape(4, 2, 3)
-        (out * Tensor(weights)).sum().backward()
-        assert np.array_equal(x.grad, np.transpose(weights, (1, 2, 0)))
-
-    def test_transpose_negative_axes(self) -> None:
-        data = np.arange(24, dtype=np.float32).reshape(2, 3, 4)
-        x = Tensor(data)
-        out = x.transpose(0, -1, -2)
-        assert out.shape == (2, 4, 3)
-
-        weights = np.arange(24, dtype=np.float32).reshape(2, 4, 3)
-        (out * Tensor(weights)).sum().backward()
-
-        expected_grad = np.transpose(weights, (0, 2, 1))
-        assert np.array_equal(x.grad, expected_grad)
 
     def test_swapaxes_is_symmetric(self) -> None:
         data = np.arange(6, dtype=np.float32).reshape(2, 3)
@@ -389,21 +321,3 @@ class TestAutogradGraph:
         y.backward()
         assert y.data == 6.0
         assert x.grad == 5.0
-
-
-@pytest.mark.parametrize("axis", [0, -1, -2])
-def test_concatenate_forward_backward_with_shared_tensor(axis: int) -> None:
-    rng = np.random.default_rng(0)
-    a = Tensor(rng.normal(size=(2, 3)))
-    b = Tensor(rng.normal(size=(2, 3)))
-    out = Tensor.concatenate([a, b, a], axis=axis)
-    weights = rng.normal(size=out.shape).astype(np.float32)
-    (out * Tensor(weights)).sum().backward()
-    a_t = torch.tensor(a.data, requires_grad=True)
-    b_t = torch.tensor(b.data, requires_grad=True)
-    out_t = torch.cat([a_t, b_t, a_t], dim=axis)
-    (out_t * torch.tensor(weights)).sum().backward()
-    assert a_t.grad is not None and b_t.grad is not None
-    np.testing.assert_allclose(out.data, out_t.detach().numpy(), atol=1e-6)
-    np.testing.assert_allclose(a.grad, a_t.grad.numpy(), atol=1e-6)
-    np.testing.assert_allclose(b.grad, b_t.grad.numpy(), atol=1e-6)

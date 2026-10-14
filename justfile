@@ -8,10 +8,12 @@ setup:
 fix:
   uv run ruff check --fix
   uv run ruff format
+  -uv run pre-commit run --all-files
 
 check:
   uv run ruff check
   uv run pyright
+  uv run pre-commit run --all-files
 
 test:
   uv run pytest

@@ -9,6 +9,7 @@ from numpy.typing import ArrayLike
 
 type IndexKey = int | slice | EllipsisType | np.ndarray
 type TensorIndex = IndexKey | tuple[IndexKey, ...]
+type Constant = float | np.ndarray
 
 
 def unbroadcast(
@@ -32,8 +33,11 @@ class Tensor:
 
     data: np.ndarray
     grad: np.ndarray
-    _prev: set[Tensor]
+    _prev: tuple[Tensor, ...]
     _backward: Callable[[], None]
+
+    # ndarray + Tensor でnumpyがTensorを要素とするobject配列を作らず、Tensor.__radd__などに処理を譲るようにする
+    __array_ufunc__ = None
 
     def __init__(
         self,
@@ -43,7 +47,7 @@ class Tensor:
         self.data = np.asarray(data, dtype=np.float32)
         self.grad = np.zeros_like(self.data, dtype=np.float32)
 
-        self._prev = set(_children)
+        self._prev = _children
         self._backward = lambda: None
 
     @property
@@ -55,58 +59,57 @@ class Tensor:
         return self.data.ndim
 
     @property
-    def T(self) -> Tensor:
-        return self.transpose()
+    def mT(self) -> Tensor:
+        "2次元以上のTensorにおいて最後の2軸を入れ替える（転置）"
+        return self.swapaxes(-1, -2)
 
     def __repr__(self) -> str:
         return f"=== Tensor {self.data.shape} ===\ndata=\n{self.data}\ngrad=\n{self.grad}\n====================="
 
-    def __add__(self, other: Tensor | float) -> Tensor:
-        if not isinstance(other, Tensor):
-            other = Tensor(other)
-
-        out = Tensor(
-            self.data + other.data,
-            (self, other),
-        )
+    def __add__(self, other: Tensor | Constant) -> Tensor:
+        if isinstance(other, Tensor):
+            out = Tensor(self.data + other.data, (self, other))
+        else:
+            out = Tensor(self.data + np.asarray(other, dtype=np.float32), (self,))
 
         def _backward() -> None:
             self.grad += unbroadcast(out.grad, self.data.shape)
-            other.grad += unbroadcast(out.grad, other.data.shape)
+            if isinstance(other, Tensor):
+                other.grad += unbroadcast(out.grad, other.data.shape)
 
         out._backward = _backward
         return out
 
-    def __radd__(self, other: Tensor | float) -> Tensor:
+    def __radd__(self, other: Constant) -> Tensor:
         return self + other
 
-    def __mul__(self, other: Tensor | float) -> Tensor:
-        if not isinstance(other, Tensor):
-            other = Tensor(other)
-
-        out = Tensor(
-            self.data * other.data,
-            (self, other),
-        )
+    def __mul__(self, other: Tensor | Constant) -> Tensor:
+        if isinstance(other, Tensor):
+            other_data = other.data
+            out = Tensor(self.data * other_data, (self, other))
+        else:
+            other_data = np.asarray(other, dtype=np.float32)
+            out = Tensor(self.data * other_data, (self,))
 
         def _backward() -> None:
-            self.grad += unbroadcast(other.data * out.grad, self.data.shape)
-            other.grad += unbroadcast(self.data * out.grad, other.data.shape)
+            self.grad += unbroadcast(other_data * out.grad, self.data.shape)
+            if isinstance(other, Tensor):
+                other.grad += unbroadcast(self.data * out.grad, other.data.shape)
 
         out._backward = _backward
         return out
 
-    def __rmul__(self, other: Tensor | float) -> Tensor:
+    def __rmul__(self, other: Constant) -> Tensor:
         return self * other
 
     def __neg__(self) -> Tensor:
         return self * -1.0
 
-    def __sub__(self, other: Tensor | float) -> Tensor:
+    def __sub__(self, other: Tensor | Constant) -> Tensor:
         return self + (-other)
 
-    def __rsub__(self, other: Tensor | float) -> Tensor:
-        return other + (-self)
+    def __rsub__(self, other: Constant) -> Tensor:
+        return -self + other
 
     def __pow__(self, power: float) -> Tensor:
         out = Tensor(
@@ -120,17 +123,13 @@ class Tensor:
         out._backward = _backward
         return out
 
-    def __truediv__(self, other: Tensor | float) -> Tensor:
-        if not isinstance(other, Tensor):
-            other = Tensor(other)
+    def __truediv__(self, other: Tensor | Constant) -> Tensor:
+        if isinstance(other, Tensor):
+            return self * other**-1
+        return self * (1.0 / np.asarray(other, dtype=np.float32))
 
-        return self * (other**-1)
-
-    def __rtruediv__(self, other: Tensor | float) -> Tensor:
-        if not isinstance(other, Tensor):
-            other = Tensor(other)
-
-        return other * (self**-1)
+    def __rtruediv__(self, other: Constant) -> Tensor:
+        return self**-1 * other
 
     def __matmul__(self, other: Tensor) -> Tensor:
         out = Tensor(
@@ -183,31 +182,6 @@ class Tensor:
             return tuple(int(s) for s in shape[0])
         return tuple(int(s) for s in shape)
 
-    @staticmethod
-    def _normalize_axes(axes: tuple[Any, ...], ndim: int) -> tuple[int, ...]:
-        if not axes:
-            raw_axes = tuple(reversed(range(ndim)))
-        elif len(axes) == 1 and isinstance(axes[0], (tuple, list)):
-            raw_axes = tuple(int(a) for a in axes[0])
-        else:
-            raw_axes = tuple(int(a) for a in axes)
-
-        return tuple(a % ndim for a in raw_axes)
-
-    def transpose(self, *axes: int | tuple[int, ...] | list[int]) -> Tensor:
-        target_axes = self._normalize_axes(axes, self.data.ndim)
-        inv_axes = tuple(int(i) for i in np.argsort(target_axes))
-        out = Tensor(
-            np.transpose(self.data, target_axes),
-            (self,),
-        )
-
-        def _backward() -> None:
-            self.grad += np.transpose(out.grad, inv_axes)
-
-        out._backward = _backward
-        return out
-
     def swapaxes(self, axis1: int, axis2: int) -> Tensor:
         out = Tensor(
             np.swapaxes(self.data, axis1, axis2),
@@ -222,7 +196,6 @@ class Tensor:
 
     @staticmethod
     def concatenate(tensors: list[Tensor], axis: int = 0) -> Tensor:
-        """ヘッドの列ベクトルを縦に連結する。逆伝播では勾配を元の各ヘッドへ分配する。"""
         out = Tensor(np.concatenate([t.data for t in tensors], axis=axis), tuple(tensors))
         boundaries = np.cumsum([t.shape[axis] for t in tensors[:-1]])
 
