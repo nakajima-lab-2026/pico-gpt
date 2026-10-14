@@ -5,9 +5,9 @@ repos:
     rev: v5.0.0
     hooks:
       - id: trailing-whitespace
-        exclude: \.ipynb$
+        exclude: ^(data|refs)/|\.ipynb$
       - id: end-of-file-fixer
-        exclude: \.ipynb$
+        exclude: ^(data|refs)/|\.ipynb$
       - id: check-yaml
       - id: check-added-large-files
         args: ['--maxkb=10000']
