@@ -10,7 +10,7 @@ def softmax(x: Tensor, axis: int = -1) -> Tensor:
         axis=axis,
         keepdims=True,
     )
-    shifted = x - Tensor(m)  # 全て0以下
+    shifted = x - m  # 全て0以下
     exp = shifted.exp()  # 全て[0, 1]の範囲
     # exp(m)が分母分子相殺するからこれでいい
     return exp / exp.sum(axis=axis, keepdims=True)
@@ -35,9 +35,9 @@ def cross_entropy(
         keepdims=True,
     )
 
-    shifted = logits - Tensor(m)
+    shifted = logits - m
 
-    logsumexp = shifted.exp().sum(axis=-1).log() + Tensor(m.reshape(-1))
+    logsumexp = shifted.exp().sum(axis=-1).log() + m.reshape(-1)
 
     rows = np.arange(logits.shape[0])
     correct_logits = logits[rows, targets]

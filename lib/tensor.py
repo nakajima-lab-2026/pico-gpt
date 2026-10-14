@@ -9,6 +9,7 @@ from numpy.typing import ArrayLike
 
 type IndexKey = int | slice | EllipsisType | np.ndarray
 type TensorIndex = IndexKey | tuple[IndexKey, ...]
+type Constant = float | np.ndarray
 
 
 def unbroadcast(
@@ -34,6 +35,9 @@ class Tensor:
     grad: np.ndarray
     _prev: tuple[Tensor, ...]
     _backward: Callable[[], None]
+
+    # ndarray + Tensor でnumpyがTensorを要素とするobject配列を作らず、Tensor.__radd__などに処理を譲るようにする
+    __array_ufunc__ = None
 
     def __init__(
         self,
@@ -62,52 +66,50 @@ class Tensor:
     def __repr__(self) -> str:
         return f"=== Tensor {self.data.shape} ===\ndata=\n{self.data}\ngrad=\n{self.grad}\n====================="
 
-    def __add__(self, other: Tensor | float) -> Tensor:
-        if not isinstance(other, Tensor):
-            other = Tensor(other)
-
-        out = Tensor(
-            self.data + other.data,
-            (self, other),
-        )
+    def __add__(self, other: Tensor | Constant) -> Tensor:
+        if isinstance(other, Tensor):
+            out = Tensor(self.data + other.data, (self, other))
+        else:
+            out = Tensor(self.data + np.asarray(other, dtype=np.float32), (self,))
 
         def _backward() -> None:
             self.grad += unbroadcast(out.grad, self.data.shape)
-            other.grad += unbroadcast(out.grad, other.data.shape)
+            if isinstance(other, Tensor):
+                other.grad += unbroadcast(out.grad, other.data.shape)
 
         out._backward = _backward
         return out
 
-    def __radd__(self, other: Tensor | float) -> Tensor:
+    def __radd__(self, other: Constant) -> Tensor:
         return self + other
 
-    def __mul__(self, other: Tensor | float) -> Tensor:
-        if not isinstance(other, Tensor):
-            other = Tensor(other)
-
-        out = Tensor(
-            self.data * other.data,
-            (self, other),
-        )
+    def __mul__(self, other: Tensor | Constant) -> Tensor:
+        if isinstance(other, Tensor):
+            other_data = other.data
+            out = Tensor(self.data * other_data, (self, other))
+        else:
+            other_data = np.asarray(other, dtype=np.float32)
+            out = Tensor(self.data * other_data, (self,))
 
         def _backward() -> None:
-            self.grad += unbroadcast(other.data * out.grad, self.data.shape)
-            other.grad += unbroadcast(self.data * out.grad, other.data.shape)
+            self.grad += unbroadcast(other_data * out.grad, self.data.shape)
+            if isinstance(other, Tensor):
+                other.grad += unbroadcast(self.data * out.grad, other.data.shape)
 
         out._backward = _backward
         return out
 
-    def __rmul__(self, other: Tensor | float) -> Tensor:
+    def __rmul__(self, other: Constant) -> Tensor:
         return self * other
 
     def __neg__(self) -> Tensor:
         return self * -1.0
 
-    def __sub__(self, other: Tensor | float) -> Tensor:
+    def __sub__(self, other: Tensor | Constant) -> Tensor:
         return self + (-other)
 
-    def __rsub__(self, other: Tensor | float) -> Tensor:
-        return other + (-self)
+    def __rsub__(self, other: Constant) -> Tensor:
+        return -self + other
 
     def __pow__(self, power: float) -> Tensor:
         out = Tensor(
@@ -121,17 +123,13 @@ class Tensor:
         out._backward = _backward
         return out
 
-    def __truediv__(self, other: Tensor | float) -> Tensor:
-        if not isinstance(other, Tensor):
-            other = Tensor(other)
+    def __truediv__(self, other: Tensor | Constant) -> Tensor:
+        if isinstance(other, Tensor):
+            return self * other**-1
+        return self * (1.0 / np.asarray(other, dtype=np.float32))
 
-        return self * (other**-1)
-
-    def __rtruediv__(self, other: Tensor | float) -> Tensor:
-        if not isinstance(other, Tensor):
-            other = Tensor(other)
-
-        return other * (self**-1)
+    def __rtruediv__(self, other: Constant) -> Tensor:
+        return self**-1 * other
 
     def __matmul__(self, other: Tensor) -> Tensor:
         out = Tensor(

@@ -59,6 +59,14 @@ class TestArithmeticOperations:
         (10.0 - a).sum().backward()
         assert np.array_equal(a.grad, np.array([-1.0, -1.0], dtype=np.float32))
 
+    def test_ndarray_right_subtraction(self) -> None:
+        a = Tensor([1.0, 2.0])
+        c = np.array([10.0, 20.0]) - a
+        assert isinstance(c, Tensor)
+
+        c.sum().backward()
+        assert np.array_equal(a.grad, np.array([-1.0, -1.0], dtype=np.float32))
+
     def test_multiplication_forward_and_backward(self) -> None:
         a = Tensor([2.0, 3.0])
         b = Tensor([4.0, 5.0])
