@@ -26,8 +26,6 @@ class Embedding(Module):
         self.pos_emb = Parameter(rng.normal(0.0, 0.02, size=(seq_len, d_model)))
 
     def forward(self, input_ids: np.ndarray) -> Tensor:
-        if input_ids.ndim not in (1, 2):
-            raise ValueError("input_ids must have shape (T,) or (M, T)")
         seq_len = input_ids.shape[-1]
         if not 0 < seq_len <= self.pos_emb.shape[0]:
             raise ValueError("input length must be between 1 and the position embedding length")
