@@ -6,18 +6,24 @@ import numpy as np
 
 from lib.functional import cross_entropy
 from lib.model import Decoder
+from lib.tensor import Tensor
 from lib.tokenizer import Tokenizer, load_sentences
 
 DATA_DIR = Path(__file__).resolve().parent / "data"
 CHECKPOINT_PATH = Path(__file__).resolve().parent / "checkpoints" / "model.npz"
+VAL_RATIO = 0.1
 
 
-def load_training_data() -> tuple[Tokenizer, np.ndarray, np.ndarray, np.ndarray]:
+def load_dataset() -> tuple[Tokenizer, np.ndarray]:
     tokenizer = Tokenizer.from_vocab_file(DATA_DIR / "school_vocab_v1.json")
     sentences = load_sentences(DATA_DIR / "school_sentences_v1.jsonl", tokenizer)
-    inputs = sentences[:, :-1]
-    targets = sentences[:, 1:]
-    return tokenizer, sentences, inputs, targets
+    return tokenizer, sentences
+
+
+def split_train_val(sentences: np.ndarray, rng: np.random.Generator) -> tuple[np.ndarray, np.ndarray]:
+    shuffled = rng.permutation(sentences)
+    n_val = int(len(sentences) * VAL_RATIO)
+    return shuffled[n_val:], shuffled[:n_val]
 
 
 def build_model(vocab_size: int, seq_len: int, rng: np.random.Generator | None = None) -> Decoder:
@@ -28,26 +34,33 @@ def build_model(vocab_size: int, seq_len: int, rng: np.random.Generator | None =
     return Decoder(vocab_size, seq_len, d_model, n_heads, d_k, d_v, d_ff, rng=rng)
 
 
-def train_step(model: Decoder, input_ids: np.ndarray, targets: np.ndarray, learning_rate: float) -> float:
-    logits = model.forward(input_ids)
-    loss = cross_entropy(logits, targets)
+def mean_nll(model: Decoder, sentences: np.ndarray) -> Tensor:
+    logits = model.forward(sentences[:, :-1])
+    return cross_entropy(logits, sentences[:, 1:])
+
+
+def train_step(model: Decoder, sentences: np.ndarray, learning_rate: float) -> None:
+    loss = mean_nll(model, sentences)
     model.zero_grad()
     loss.backward()
     for p in model.parameters():
         p.data -= learning_rate * p.grad
-    return float(loss.data)
 
 
 def main() -> None:
-    tokenizer, sentences, input_ids, targets = load_training_data()
+    tokenizer, sentences = load_dataset()
+    train_sentences, val_sentences = split_train_val(sentences, np.random.default_rng(0))
+    input_ids = train_sentences[:, :-1]
+    targets = train_sentences[:, 1:]
     vocab_size = tokenizer.vocab_size
     seq_len = input_ids.shape[-1]
 
     model = build_model(vocab_size, seq_len, rng=np.random.default_rng(0))
 
     print(f"K (vocab_size)     = {vocab_size}")
-    print(f"sentences          shape={sentences.shape}")
-    print(f"first sentence     = {tokenizer.decode(sentences[0])!r}")
+    print(f"train sentences    shape={train_sentences.shape}")
+    print(f"val sentences      shape={val_sentences.shape}")
+    print(f"first sentence     = {tokenizer.decode(train_sentences[0])!r}")
     print(f"input_ids[0]       = {input_ids[0].tolist()}  batch shape={input_ids.shape}")
     print(f"targets[0]         = {targets[0].tolist()}  batch shape={targets.shape}")
 
@@ -69,10 +82,12 @@ def main() -> None:
 
     print(f"\nlog K              = {np.log(vocab_size):.4f}  (uniform prediction reference)")
     learning_rate = 0.1
-    for step in range(501):
-        loss = train_step(model, input_ids, targets, learning_rate)
-        if step % 10 == 0:
-            print(f"step={step:3d} mean_nll={loss:.4f}")
+    for step in range(1001):
+        if step % 50 == 0:
+            train_nll = float(mean_nll(model, train_sentences).data)
+            val_nll = float(mean_nll(model, val_sentences).data)
+            print(f"step={step:3d} train_nll={train_nll:.4f} val_nll={val_nll:.4f}")
+        train_step(model, train_sentences, learning_rate)
 
     CHECKPOINT_PATH.parent.mkdir(exist_ok=True)
     np.savez(CHECKPOINT_PATH, *[p.data for p in model.parameters()])
