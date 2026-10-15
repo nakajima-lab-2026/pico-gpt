@@ -9,6 +9,7 @@ from lib.model import Decoder
 from lib.tokenizer import Tokenizer, load_sentences
 
 DATA_DIR = Path(__file__).resolve().parent / "data"
+CHECKPOINT_PATH = Path(__file__).resolve().parent / "checkpoints" / "model.npz"
 
 
 def load_training_data() -> tuple[Tokenizer, np.ndarray, np.ndarray, np.ndarray]:
@@ -17,6 +18,14 @@ def load_training_data() -> tuple[Tokenizer, np.ndarray, np.ndarray, np.ndarray]
     inputs = sentences[:, :-1]
     targets = sentences[:, 1:]
     return tokenizer, sentences, inputs, targets
+
+
+def build_model(vocab_size: int, seq_len: int, rng: np.random.Generator | None = None) -> Decoder:
+    d_model = 32
+    n_heads = 4
+    d_k = d_v = d_model // n_heads
+    d_ff = 4 * d_model
+    return Decoder(vocab_size, seq_len, d_model, n_heads, d_k, d_v, d_ff, rng=rng)
 
 
 def train_step(model: Decoder, input_ids: np.ndarray, targets: np.ndarray, learning_rate: float) -> float:
@@ -34,12 +43,7 @@ def main() -> None:
     vocab_size = tokenizer.vocab_size
     seq_len = input_ids.shape[-1]
 
-    d_model = 32
-    n_heads = 4
-    d_k = d_v = d_model // n_heads
-    d_ff = 4 * d_model
-    rng = np.random.default_rng(0)
-    model = Decoder(vocab_size, seq_len, d_model, n_heads, d_k, d_v, d_ff, rng=rng)
+    model = build_model(vocab_size, seq_len, rng=np.random.default_rng(0))
 
     print(f"K (vocab_size)     = {vocab_size}")
     print(f"sentences          shape={sentences.shape}")
@@ -65,10 +69,14 @@ def main() -> None:
 
     print(f"\nlog K              = {np.log(vocab_size):.4f}  (uniform prediction reference)")
     learning_rate = 0.1
-    for step in range(51):
+    for step in range(501):
         loss = train_step(model, input_ids, targets, learning_rate)
         if step % 10 == 0:
             print(f"step={step:3d} mean_nll={loss:.4f}")
+
+    CHECKPOINT_PATH.parent.mkdir(exist_ok=True)
+    np.savez(CHECKPOINT_PATH, *[p.data for p in model.parameters()])
+    print(f"\nsaved {CHECKPOINT_PATH}")
 
 
 if __name__ == "__main__":
