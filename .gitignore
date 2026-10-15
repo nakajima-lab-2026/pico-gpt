@@ -24,3 +24,5 @@ wheels/
 *.fdb_latexmk
 
 .claude/cache/
+
+checkpoints/
