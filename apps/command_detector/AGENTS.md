@@ -2,6 +2,18 @@
 
 与えられた英語のテキストがLinuxコマンドかどうかを判定するEncoder。
 
+## モデル
+
+Attentionの寄与を測るため、文を1本のベクトルにするencoderだけを差し替えて比較する（`train.py <architecture>`）。分類ヘッド・学習ループ・保存形式は共通で、パラメータ数は約9.7kに揃える。
+
+| architecture | 文ベクトル | 分かること |
+|---|---|---|
+| `transformer` | `[CLS]`位置の出力 | 基準 |
+| `no_attention` | 文字+位置の埋め込み → FFN → PAD以外の平均 | Attentionそのものの寄与（他を揃えた対照） |
+| `bag` | 文字の埋め込みの平均（順序を捨てる）→ FFN | どの文字が含まれるかだけでどこまで判定できるか |
+
+比較はtrainの先頭5,000件のvalで行い、testは最後に1度だけ評価する。
+
 ## データ
 
 `uv run prepare_data.py`で生成する。
