@@ -3,13 +3,13 @@ from __future__ import annotations
 import numpy as np
 
 from lib.functional import softmax
-from train import CHECKPOINT_PATH, build_model, load_training_data
+from train import CHECKPOINT_PATH, build_model, load_dataset
 
 
 def main() -> None:
-    tokenizer, _, input_ids, _ = load_training_data()
+    tokenizer, sentences = load_dataset()
     vocab_size = tokenizer.vocab_size
-    seq_len = input_ids.shape[-1]
+    seq_len = sentences.shape[-1] - 1
 
     model = build_model(vocab_size, seq_len)
     with np.load(CHECKPOINT_PATH) as checkpoint:
