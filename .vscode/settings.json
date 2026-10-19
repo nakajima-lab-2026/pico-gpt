@@ -1,4 +1,5 @@
 {
     "jupyter.notebookFileRoot": "${workspaceFolder}",
-    "files.insertFinalNewline": true
+    "files.insertFinalNewline": true,
+    "files.trimTrailingWhitespace": true
 }

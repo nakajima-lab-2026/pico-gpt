@@ -9,14 +9,14 @@
 - VSCode: おすすめされる拡張機能を入れる
 - [uv](https://docs.astral.sh/uv/) のインストール
 - [just](https://github.com/casey/just) のインストール
-- `just setup`（依存関係の同期、Git フィルター、pre-commit の初期化）
+- `just setup`（依存関係の同期、Git フィルター、コミット時に`just check`を走らせる Git フックの設定）
 
 ## 開発ワークフロー
 
 - `xxx.ipynb`ファイルを置いてVSCodeで開く。右上のカーネル選択で`pico-gpt`を選んでコードをいろいろ試す
 - まとまったロジックが書けたら`xxx.py`ファイルに清書する
 - `cd apps/<app>`して、appのREADMEにあるコマンドでデータ準備・学習・推論を実行
-- `just` 型チェックとコードフォーマット
+- `just` コードフォーマット・Lint・型チェック・テスト（`just fix`・`just check`・`just test`で個別にも実行できる）
 - アプリケーションによらない共通ロジックは `src/pico_gpt`以下
 
 ## アプリ
