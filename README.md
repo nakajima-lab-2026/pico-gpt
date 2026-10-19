@@ -15,9 +15,17 @@
 
 - `xxx.ipynb`ファイルを置いてVSCodeで開く。右上のカーネル選択で`pico-gpt`を選んでコードをいろいろ試す
 - まとまったロジックが書けたら`xxx.py`ファイルに清書する
-- `cd apps/<app> && uv run main.py` アプリを実行
+- `cd apps/<app>`して、appのREADMEにあるコマンドでデータ準備・学習・推論を実行
 - `just` 型チェックとコードフォーマット
 - アプリケーションによらない共通ロジックは `src/pico_gpt`以下
+
+## アプリ
+
+| app | タスク | モデル |
+|---|---|---|
+| [school_decoder](./apps/school_decoder) | 学校生活の簡易英文を文頭の語に続けて生成する | Decoder |
+| [command_detector](./apps/command_detector) | 英語のテキストがLinuxコマンドかどうかを判定する | Encoder |
+| [datetime_format](./apps/datetime_format) | 英語の日付表記を`YYYY-MM-DD`に変換する | Encoder-Decoder |
 
 ## Jupyter Notebookに関する注意
 

@@ -19,7 +19,6 @@ def latest_weights() -> Path:
 
 
 def sample_top_p(probs: np.ndarray, top_p: float, rng: np.random.Generator) -> int:
-    # 名詞の位置のように候補が多い所でも、"be"のように1語に決まる所でも、確率の裾だけを切り落とせる
     order = np.argsort(probs)[::-1]
     n_keep = np.searchsorted(np.cumsum(probs[order]), top_p) + 1
     nucleus = order[:n_keep]

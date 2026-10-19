@@ -4,5 +4,5 @@
 
 ```sh
 uv run train.py
-uv run inference.py i teacher my
+uv run generate.py i teacher my
 ```

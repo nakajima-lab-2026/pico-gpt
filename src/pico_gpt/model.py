@@ -75,10 +75,10 @@ class Attention(Module):
         self.W_k = Linear(d_model, d_k, bias=False, rng=rng)
         self.W_v = Linear(d_model, d_v, bias=False, rng=rng)
 
-    def forward(self, h_tilde: Tensor, mask: np.ndarray) -> Tensor:
-        q = self.W_q.forward(h_tilde)
-        k = self.W_k.forward(h_tilde)
-        v = self.W_v.forward(h_tilde)
+    def forward(self, h_q: Tensor, h_kv: Tensor, mask: np.ndarray) -> Tensor:
+        q = self.W_q.forward(h_q)
+        k = self.W_k.forward(h_kv)
+        v = self.W_v.forward(h_kv)
         scores = q @ k.mT / float(np.sqrt(self.d_k)) + mask
         attn = softmax(scores, axis=-1)
         return attn @ v
@@ -101,8 +101,8 @@ class MultiHeadAttention(Module):
         self.heads = [Attention(d_model, d_k, d_v, rng) for _ in range(n_heads)]
         self.W_o = Linear(n_heads * d_v, d_model, bias=False, rng=rng)
 
-    def forward(self, h_tilde: Tensor, mask: np.ndarray) -> Tensor:
-        outputs = [head.forward(h_tilde, mask) for head in self.heads]
+    def forward(self, h_q: Tensor, h_kv: Tensor, mask: np.ndarray) -> Tensor:
+        outputs = [head.forward(h_q, h_kv, mask) for head in self.heads]
         o = Tensor.concatenate(outputs, axis=-1)
         return self.W_o.forward(o)
 
@@ -132,9 +132,46 @@ class Block(Module):
         self.ffn2 = Linear(d_ff, d_model, rng=rng)
 
     def forward(self, h: Tensor, mask: np.ndarray) -> Tensor:
-        r = h + self.attn.forward(self.ln1.forward(h), mask)
+        h_tilde = self.ln1.forward(h)
+        r = h + self.attn.forward(h_tilde, h_tilde, mask)
         f = self.ffn2.forward(relu(self.ffn1.forward(self.ln2.forward(r))))
         return r + f
+
+
+class CrossAttentionBlock(Module):
+    ln1: LayerNorm
+    self_attn: MultiHeadAttention
+    ln2: LayerNorm
+    cross_attn: MultiHeadAttention
+    ln3: LayerNorm
+    ffn1: Linear
+    ffn2: Linear
+
+    def __init__(
+        self,
+        d_model: int,
+        n_heads: int,
+        d_k: int,
+        d_v: int,
+        d_ff: int,
+        rng: np.random.Generator | None = None,
+    ) -> None:
+        if rng is None:
+            rng = np.random.default_rng()
+        self.ln1 = LayerNorm(d_model)
+        self.self_attn = MultiHeadAttention(d_model, n_heads, d_k, d_v, rng)
+        self.ln2 = LayerNorm(d_model)
+        self.cross_attn = MultiHeadAttention(d_model, n_heads, d_k, d_v, rng)
+        self.ln3 = LayerNorm(d_model)
+        self.ffn1 = Linear(d_model, d_ff, rng=rng)
+        self.ffn2 = Linear(d_ff, d_model, rng=rng)
+
+    def forward(self, h: Tensor, memory: Tensor, self_mask: np.ndarray, memory_mask: np.ndarray) -> Tensor:
+        h_tilde = self.ln1.forward(h)
+        r1 = h + self.self_attn.forward(h_tilde, h_tilde, self_mask)
+        r2 = r1 + self.cross_attn.forward(self.ln2.forward(r1), memory, memory_mask)
+        f = self.ffn2.forward(relu(self.ffn1.forward(self.ln3.forward(r2))))
+        return r2 + f
 
 
 class Decoder(Module):
@@ -202,3 +239,46 @@ class Encoder(Module):
         for block in self.blocks:
             h = block.forward(h, mask)
         return self.ln_fin.forward(h)
+
+
+class EncoderDecoder(Module):
+    encoder: Encoder
+    embedding: Embedding
+    blocks: list[CrossAttentionBlock]
+    ln_fin: LayerNorm
+    to_logits: Linear
+
+    def __init__(
+        self,
+        vocab_size: int,
+        pad_id: int,
+        src_seq_len: int,
+        tgt_seq_len: int,
+        d_model: int,
+        n_heads: int,
+        d_k: int,
+        d_v: int,
+        d_ff: int,
+        n_layers: int = 2,
+        rng: np.random.Generator | None = None,
+    ) -> None:
+        if rng is None:
+            rng = np.random.default_rng()
+        self.encoder = Encoder(vocab_size, pad_id, src_seq_len, d_model, n_heads, d_k, d_v, d_ff, n_layers, rng)
+        self.embedding = Embedding(vocab_size, tgt_seq_len, d_model, rng)
+        self.blocks = [CrossAttentionBlock(d_model, n_heads, d_k, d_v, d_ff, rng) for _ in range(n_layers)]
+        self.ln_fin = LayerNorm(d_model)
+        self.to_logits = Linear(d_model, vocab_size, rng=rng)
+
+    def encode(self, src_ids: np.ndarray) -> tuple[Tensor, np.ndarray]:
+        return self.encoder.forward(src_ids), padding_mask(src_ids, self.encoder.pad_id)
+
+    def decode(self, tgt_ids: np.ndarray, memory: Tensor, memory_mask: np.ndarray) -> Tensor:
+        self_mask = causal_mask(tgt_ids.shape[-1])
+        h = self.embedding.forward(tgt_ids)
+        for block in self.blocks:
+            h = block.forward(h, memory, self_mask, memory_mask)
+        return self.to_logits.forward(self.ln_fin.forward(h))
+
+    def forward(self, src_ids: np.ndarray, tgt_ids: np.ndarray) -> Tensor:
+        return self.decode(tgt_ids, *self.encode(src_ids))
