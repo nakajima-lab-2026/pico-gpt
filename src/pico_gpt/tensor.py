@@ -28,13 +28,14 @@ def unbroadcast(
 
 class Tensor:
     """
-    微分可能な原始的な演算をTensorに置く。それらの組み合わせ（Softmaxなど）は`lib.functional`に。\n
+    微分可能な原始的な演算をTensorに置く。それらの組み合わせ（Softmaxなど）は`pico_gpt.functional`に。\n
     """
 
     data: np.ndarray
     grad: np.ndarray
     _prev: tuple[Tensor, ...]
-    _backward: Callable[[], None]
+    # 出力の勾配は引数で受け取る。クロージャがoutを参照すると循環参照になり、計算グラフがGCまで解放されずメモリが膨らむ
+    _backward: Callable[[np.ndarray], None]
 
     # ndarray + Tensor でnumpyがTensorを要素とするobject配列を作らず、Tensor.__radd__などに処理を譲るようにする
     __array_ufunc__ = None
@@ -48,7 +49,7 @@ class Tensor:
         self.grad = np.zeros_like(self.data, dtype=np.float32)
 
         self._prev = _children
-        self._backward = lambda: None
+        self._backward = lambda grad: None
 
     @property
     def shape(self) -> tuple[int, ...]:
@@ -72,10 +73,10 @@ class Tensor:
         else:
             out = Tensor(self.data + np.asarray(other, dtype=np.float32), (self,))
 
-        def _backward() -> None:
-            self.grad += unbroadcast(out.grad, self.data.shape)
+        def _backward(grad: np.ndarray) -> None:
+            self.grad += unbroadcast(grad, self.data.shape)
             if isinstance(other, Tensor):
-                other.grad += unbroadcast(out.grad, other.data.shape)
+                other.grad += unbroadcast(grad, other.data.shape)
 
         out._backward = _backward
         return out
@@ -91,10 +92,10 @@ class Tensor:
             other_data = np.asarray(other, dtype=np.float32)
             out = Tensor(self.data * other_data, (self,))
 
-        def _backward() -> None:
-            self.grad += unbroadcast(other_data * out.grad, self.data.shape)
+        def _backward(grad: np.ndarray) -> None:
+            self.grad += unbroadcast(other_data * grad, self.data.shape)
             if isinstance(other, Tensor):
-                other.grad += unbroadcast(self.data * out.grad, other.data.shape)
+                other.grad += unbroadcast(self.data * grad, other.data.shape)
 
         out._backward = _backward
         return out
@@ -117,8 +118,8 @@ class Tensor:
             (self,),
         )
 
-        def _backward() -> None:
-            self.grad += power * (self.data ** (power - 1)) * out.grad
+        def _backward(grad: np.ndarray) -> None:
+            self.grad += power * (self.data ** (power - 1)) * grad
 
         out._backward = _backward
         return out
@@ -137,9 +138,9 @@ class Tensor:
             (self, other),
         )
 
-        def _backward() -> None:
-            da = out.grad @ np.swapaxes(other.data, -1, -2)
-            db = np.swapaxes(self.data, -1, -2) @ out.grad
+        def _backward(grad: np.ndarray) -> None:
+            da = grad @ np.swapaxes(other.data, -1, -2)
+            db = np.swapaxes(self.data, -1, -2) @ grad
 
             self.grad += unbroadcast(da, self.data.shape)
             other.grad += unbroadcast(db, other.data.shape)
@@ -156,9 +157,9 @@ class Tensor:
             (self,),
         )
 
-        def _backward() -> None:
+        def _backward(grad: np.ndarray) -> None:
             # NumPyの型スタブがsliceやEllipsisに未対応だがランタイムでは正常動作するため
-            np.add.at(self.grad, key, out.grad)  # pyright: ignore[reportArgumentType]
+            np.add.at(self.grad, key, grad)  # pyright: ignore[reportArgumentType]
 
         out._backward = _backward
         return out
@@ -170,8 +171,8 @@ class Tensor:
             (self,),
         )
 
-        def _backward() -> None:
-            self.grad += out.grad.reshape(self.data.shape)
+        def _backward(grad: np.ndarray) -> None:
+            self.grad += grad.reshape(self.data.shape)
 
         out._backward = _backward
         return out
@@ -188,8 +189,8 @@ class Tensor:
             (self,),
         )
 
-        def _backward() -> None:
-            self.grad += np.swapaxes(out.grad, axis1, axis2)
+        def _backward(grad: np.ndarray) -> None:
+            self.grad += np.swapaxes(grad, axis1, axis2)
 
         out._backward = _backward
         return out
@@ -199,9 +200,9 @@ class Tensor:
         out = Tensor(np.concatenate([t.data for t in tensors], axis=axis), tuple(tensors))
         boundaries = np.cumsum([t.shape[axis] for t in tensors[:-1]])
 
-        def _backward() -> None:
-            for t, grad in zip(tensors, np.split(out.grad, boundaries, axis=axis), strict=True):
-                t.grad += grad
+        def _backward(grad: np.ndarray) -> None:
+            for t, t_grad in zip(tensors, np.split(grad, boundaries, axis=axis), strict=True):
+                t.grad += t_grad
 
         out._backward = _backward
         return out
@@ -219,9 +220,7 @@ class Tensor:
             (self,),
         )
 
-        def _backward() -> None:
-            grad = out.grad
-
+        def _backward(grad: np.ndarray) -> None:
             if axis is None:
                 grad = np.broadcast_to(grad, self.data.shape)
             else:
@@ -256,13 +255,11 @@ class Tensor:
         ) / float(n)
 
     def exp(self) -> Tensor:
-        out = Tensor(
-            np.exp(self.data),
-            (self,),
-        )
+        exp = np.exp(self.data)
+        out = Tensor(exp, (self,))
 
-        def _backward() -> None:
-            self.grad += out.data * out.grad
+        def _backward(grad: np.ndarray) -> None:
+            self.grad += exp * grad
 
         out._backward = _backward
         return out
@@ -273,20 +270,18 @@ class Tensor:
             (self,),
         )
 
-        def _backward() -> None:
-            self.grad += (1.0 / self.data) * out.grad
+        def _backward(grad: np.ndarray) -> None:
+            self.grad += (1.0 / self.data) * grad
 
         out._backward = _backward
         return out
 
     def sqrt(self) -> Tensor:
-        out = Tensor(
-            np.sqrt(self.data),
-            (self,),
-        )
+        sqrt = np.sqrt(self.data)
+        out = Tensor(sqrt, (self,))
 
-        def _backward() -> None:
-            self.grad += (0.5 / out.data) * out.grad
+        def _backward(grad: np.ndarray) -> None:
+            self.grad += (0.5 / sqrt) * grad
 
         out._backward = _backward
         return out
@@ -297,24 +292,22 @@ class Tensor:
             (self,),
         )
 
-        def _backward() -> None:
-            self.grad += (self.data > 0) * out.grad
+        def _backward(grad: np.ndarray) -> None:
+            self.grad += (self.data > 0) * grad
 
         out._backward = _backward
         return out
 
+    def _build_topo(self, visited: set[Tensor], topo: list[Tensor]) -> None:
+        if self not in visited:
+            visited.add(self)
+            for child in self._prev:
+                child._build_topo(visited, topo)
+            topo.append(self)
+
     def backward(self) -> None:
         topo: list[Tensor] = []
-        visited: set[Tensor] = set()
-
-        def build(v: Tensor) -> None:
-            if v not in visited:
-                visited.add(v)
-                for child in v._prev:
-                    build(child)
-                topo.append(v)
-
-        build(self)
+        self._build_topo(set(), topo)
 
         self.grad = np.ones_like(
             self.data,
@@ -322,7 +315,7 @@ class Tensor:
         )
 
         for node in reversed(topo):
-            node._backward()
+            node._backward(node.grad)
 
 
 class Parameter(Tensor):
