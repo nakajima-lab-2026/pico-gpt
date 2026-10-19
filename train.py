@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Iterator
 from pathlib import Path
 
 import numpy as np
@@ -26,6 +27,12 @@ def split_train_val(sentences: np.ndarray, rng: np.random.Generator) -> tuple[np
     return shuffled[n_val:], shuffled[:n_val]
 
 
+def iterate_minibatches(sentences: np.ndarray, batch_size: int, rng: np.random.Generator) -> Iterator[np.ndarray]:
+    shuffled = rng.permutation(sentences)
+    for start in range(0, len(shuffled), batch_size):
+        yield shuffled[start : start + batch_size]
+
+
 def build_model(vocab_size: int, seq_len: int, rng: np.random.Generator | None = None) -> Decoder:
     d_model = 32
     n_heads = 4
@@ -49,7 +56,8 @@ def train_step(model: Decoder, sentences: np.ndarray, learning_rate: float) -> N
 
 def main() -> None:
     tokenizer, sentences = load_dataset()
-    train_sentences, val_sentences = split_train_val(sentences, np.random.default_rng(0))
+    rng = np.random.default_rng(0)
+    train_sentences, val_sentences = split_train_val(sentences, rng)
     input_ids = train_sentences[:, :-1]
     targets = train_sentences[:, 1:]
     vocab_size = tokenizer.vocab_size
@@ -82,12 +90,17 @@ def main() -> None:
 
     print(f"\nlog K              = {np.log(vocab_size):.4f}  (uniform prediction reference)")
     learning_rate = 0.1
-    for step in range(1001):
-        if step % 50 == 0:
+    batch_size = 100
+    n_epochs = 100
+    step = 0
+    for epoch in range(1, n_epochs + 1):
+        for batch in iterate_minibatches(train_sentences, batch_size, rng):
+            train_step(model, batch, learning_rate)
+            step += 1
+        if epoch % 5 == 0:
             train_nll = float(mean_nll(model, train_sentences).data)
             val_nll = float(mean_nll(model, val_sentences).data)
-            print(f"step={step:3d} train_nll={train_nll:.4f} val_nll={val_nll:.4f}")
-        train_step(model, train_sentences, learning_rate)
+            print(f"epoch={epoch:3d} step={step:4d} train_nll={train_nll:.4f} val_nll={val_nll:.4f}")
 
     CHECKPOINT_PATH.parent.mkdir(exist_ok=True)
     np.savez(CHECKPOINT_PATH, *[p.data for p in model.parameters()])
