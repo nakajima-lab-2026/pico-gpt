@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Iterator
 from datetime import datetime
 from pathlib import Path
 
@@ -26,6 +27,12 @@ def load_sentences(path: Path, tokenizer: Tokenizer) -> np.ndarray:
 def split(sentences: np.ndarray, n_val: int, rng: np.random.Generator) -> tuple[np.ndarray, np.ndarray]:
     order = rng.permutation(len(sentences))
     return sentences[order[n_val:]], sentences[order[:n_val]]
+
+
+def iterate_minibatches(sentences: np.ndarray, batch_size: int, rng: np.random.Generator) -> Iterator[np.ndarray]:
+    shuffled = rng.permutation(sentences)
+    for start in range(0, len(shuffled), batch_size):
+        yield shuffled[start : start + batch_size]
 
 
 def next_token_loss(model: SchoolDecoder, sentences: np.ndarray) -> Tensor:
@@ -69,18 +76,19 @@ def main() -> None:
     n_numbers = sum(p.data.size for p in model.parameters())
     print(f"parameters={n_numbers} ({n_numbers * 4 / 1024:.2f} KB)")
 
-    n_steps = 1001
-    learning_rate = 0.09
-    log_every = 10
-    for step in range(n_steps):
-        if step % log_every == 0:
+    n_epochs = 100
+    batch_size = 100
+    learning_rate = 0.1
+    log_every = 5
+    step = 0
+    for epoch in range(1, n_epochs + 1):
+        for batch in iterate_minibatches(train_sentences, batch_size, rng):
+            train_step(model, batch, learning_rate)
+            step += 1
+        if epoch % log_every == 0:
             train_loss = evaluate(model, train_sentences)
             val_loss = evaluate(model, val_sentences)
-            print(f"step={step:3d} train_nll={train_loss:.4f} val_nll={val_loss:.4f}")
-        train_step(model, train_sentences, learning_rate)
-    train_loss = evaluate(model, train_sentences)
-    val_loss = evaluate(model, val_sentences)
-    print(f"train_nll={train_loss:.4f} val_nll={val_loss:.4f}")
+            print(f"epoch={epoch:3d} step={step:4d} train_nll={train_loss:.4f} val_nll={val_loss:.4f}")
 
     path = DATA_DIR / f"weights_{datetime.now().astimezone():%Y%m%d-%H%M%S}.npz"
     model.save(path)

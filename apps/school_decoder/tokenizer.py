@@ -18,7 +18,11 @@ class Tokenizer:
         return len(self.words)
 
     def encode(self, text: str) -> np.ndarray:
-        return np.array([self.stoi[w] for w in re.findall(r"[a-z]+", text)])
+        words = re.findall(r"[a-z]+", text.lower())
+        unknown = [w for w in words if w not in self.stoi]
+        if unknown:
+            raise ValueError(f"not in vocab: {unknown}")
+        return np.array([self.stoi[w] for w in words])
 
     def decode(self, ids: np.ndarray) -> str:
         return " ".join(self.words[i] for i in ids)
