@@ -1,1 +1,4 @@
 data/weights_*.npz
+data/runs/
+data/school_5k.jsonl
+data/school_10k.jsonl
