@@ -25,11 +25,11 @@ class Embedding(Module):
         self.tok_emb = Parameter(rng.normal(0.0, 0.02, size=(vocab_size, d_model)))
         self.pos_emb = Parameter(rng.normal(0.0, 0.02, size=(seq_len, d_model)))
 
-    def forward(self, input_ids: np.ndarray) -> Tensor:
-        seq_len = input_ids.shape[-1]
-        if not 0 < seq_len <= self.pos_emb.shape[0]:
-            raise ValueError("input length must be between 1 and the position embedding length")
-        return self.tok_emb[input_ids] + self.pos_emb[:seq_len]
+    def forward(self, input_ids: np.ndarray, start_pos: int = 0) -> Tensor:
+        end_pos = start_pos + input_ids.shape[-1]
+        if not start_pos < end_pos <= self.pos_emb.shape[0]:
+            raise ValueError("input must be non-empty and fit within the position embedding length")
+        return self.tok_emb[input_ids] + self.pos_emb[start_pos:end_pos]
 
 
 class LayerNorm(Module):
@@ -48,12 +48,35 @@ class LayerNorm(Module):
         return self.gamma * z_hat + self.beta
 
 
-def causal_mask(seq_len: int) -> np.ndarray:
-    return np.triu(np.full((seq_len, seq_len), -np.inf), k=1)
+def causal_mask(seq_len: int, past_len: int = 0) -> np.ndarray:
+    """形は`(seq_len, past_len + seq_len)`。`past_len`個のキャッシュ済みの位置に続くi番目のクエリは、位置`past_len + i`までのキーだけを見る"""
+    return np.triu(np.full((seq_len, past_len + seq_len), -np.inf), k=past_len + 1)
 
 
 def padding_mask(input_ids: np.ndarray, pad_id: int) -> np.ndarray:
     return np.where(input_ids == pad_id, -np.inf, 0.0)[..., np.newaxis, :]
+
+
+class KVCache:
+    """1ヘッドの自己注意がこれまでの位置について計算したキーと値。HF transformersの`DynamicCache`の1層をさらに1ヘッド分に切り出したもの"""
+
+    k: np.ndarray | None
+    v: np.ndarray | None
+
+    def __init__(self) -> None:
+        self.k = None
+        self.v = None
+
+    def __len__(self) -> int:
+        return 0 if self.k is None else self.k.shape[-2]
+
+    def update(self, k: Tensor, v: Tensor) -> tuple[Tensor, Tensor]:
+        """新しい位置のキーと値を末尾に積み、キャッシュ済みの位置も含めたキーと値を返す"""
+        if self.k is not None and self.v is not None:
+            k = Tensor.concatenate([Tensor(self.k), k], axis=-2)
+            v = Tensor.concatenate([Tensor(self.v), v], axis=-2)
+        self.k, self.v = k.data, v.data
+        return k, v
 
 
 class Attention(Module):
@@ -75,10 +98,12 @@ class Attention(Module):
         self.W_k = Linear(d_model, d_k, bias=False, rng=rng)
         self.W_v = Linear(d_model, d_v, bias=False, rng=rng)
 
-    def forward(self, h_q: Tensor, h_kv: Tensor, mask: np.ndarray) -> Tensor:
+    def forward(self, h_q: Tensor, h_kv: Tensor, mask: np.ndarray, cache: KVCache | None = None) -> Tensor:
         q = self.W_q.forward(h_q)
         k = self.W_k.forward(h_kv)
         v = self.W_v.forward(h_kv)
+        if cache is not None:
+            k, v = cache.update(k, v)
         scores = q @ k.mT / float(np.sqrt(self.d_k)) + mask
         attn = softmax(scores, axis=-1)
         return attn @ v
@@ -101,8 +126,9 @@ class MultiHeadAttention(Module):
         self.heads = [Attention(d_model, d_k, d_v, rng) for _ in range(n_heads)]
         self.W_o = Linear(n_heads * d_v, d_model, bias=False, rng=rng)
 
-    def forward(self, h_q: Tensor, h_kv: Tensor, mask: np.ndarray) -> Tensor:
-        outputs = [head.forward(h_q, h_kv, mask) for head in self.heads]
+    def forward(self, h_q: Tensor, h_kv: Tensor, mask: np.ndarray, cache: list[KVCache] | None = None) -> Tensor:
+        caches = cache if cache is not None else [None] * len(self.heads)
+        outputs = [head.forward(h_q, h_kv, mask, c) for head, c in zip(self.heads, caches, strict=True)]
         o = Tensor.concatenate(outputs, axis=-1)
         return self.W_o.forward(o)
 
@@ -131,9 +157,9 @@ class Block(Module):
         self.ffn1 = Linear(d_model, d_ff, rng=rng)
         self.ffn2 = Linear(d_ff, d_model, rng=rng)
 
-    def forward(self, h: Tensor, mask: np.ndarray) -> Tensor:
+    def forward(self, h: Tensor, mask: np.ndarray, cache: list[KVCache] | None = None) -> Tensor:
         h_tilde = self.ln1.forward(h)
-        r = h + self.attn.forward(h_tilde, h_tilde, mask)
+        r = h + self.attn.forward(h_tilde, h_tilde, mask, cache)
         f = self.ffn2.forward(relu(self.ffn1.forward(self.ln2.forward(r))))
         return r + f
 
@@ -199,11 +225,18 @@ class Decoder(Module):
         self.ln_fin = LayerNorm(d_model)
         self.to_logits = Linear(d_model, vocab_size, rng=rng)
 
-    def forward(self, input_ids: np.ndarray) -> Tensor:
-        mask = causal_mask(input_ids.shape[-1])
-        h = self.embedding.forward(input_ids)
-        for block in self.blocks:
-            h = block.forward(h, mask)
+    def new_cache(self) -> list[list[KVCache]]:
+        """層ごと・ヘッドごとの空のKVキャッシュ"""
+        return [[KVCache() for _ in block.attn.heads] for block in self.blocks]
+
+    def forward(self, input_ids: np.ndarray, cache: list[list[KVCache]] | None = None) -> Tensor:
+        """`cache`を渡すと、`input_ids`をキャッシュ済みの位置の続きとして扱い、各ヘッドのキーと値をキャッシュに積む"""
+        past_len = 0 if cache is None else len(cache[0][0])
+        mask = causal_mask(input_ids.shape[-1], past_len)
+        h = self.embedding.forward(input_ids, past_len)
+        caches = cache if cache is not None else [None] * len(self.blocks)
+        for block, c in zip(self.blocks, caches, strict=True):
+            h = block.forward(h, mask, c)
         g = self.ln_fin.forward(h)
         return self.to_logits.forward(g)
 

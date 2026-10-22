@@ -28,10 +28,12 @@ def sample_top_p(probs: np.ndarray, top_p: float, rng: np.random.Generator) -> i
 def generate(
     model: SchoolDecoder, prompt_ids: np.ndarray, length: int, top_p: float, rng: np.random.Generator
 ) -> np.ndarray:
-    ids = prompt_ids
+    cache = model.decoder.new_cache()
+    ids = new_ids = prompt_ids
     while len(ids) < length:
-        probs = softmax(model.forward(ids)[-1]).data
-        ids = np.append(ids, sample_top_p(probs, top_p, rng))
+        probs = softmax(model.forward(new_ids, cache)[-1]).data
+        new_ids = np.array([sample_top_p(probs, top_p, rng)])
+        ids = np.append(ids, new_ids)
     return ids
 
 

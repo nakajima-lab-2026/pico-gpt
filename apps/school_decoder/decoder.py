@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 from tokenizer import Tokenizer
 
-from pico_gpt.model import Decoder
+from pico_gpt.model import Decoder, KVCache
 from pico_gpt.nn import Module
 from pico_gpt.tensor import Tensor
 
@@ -46,8 +46,8 @@ class SchoolDecoder(Module):
             rng,
         )
 
-    def forward(self, input_ids: np.ndarray) -> Tensor:
-        return self.decoder.forward(input_ids)
+    def forward(self, input_ids: np.ndarray, cache: list[list[KVCache]] | None = None) -> Tensor:
+        return self.decoder.forward(input_ids, cache)
 
     def save(self, path: Path) -> None:
         # NumPyの型スタブはdictの展開がallow_pickle引数に入りうるとみなすが、パラメータ名と衝突しない
