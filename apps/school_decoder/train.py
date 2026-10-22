@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import argparse
 import json
 from collections.abc import Iterator
 from dataclasses import dataclass
@@ -39,10 +40,19 @@ def split(sentences: np.ndarray, n_val: int, rng: np.random.Generator) -> tuple[
     return sentences[order[n_val:]], sentences[order[:n_val]]
 
 
-def load_dataset(rng: np.random.Generator) -> tuple[list[str], np.ndarray, np.ndarray]:
-    words = load_vocab(DATA_DIR / "school_vocab_v1.json")
-    sentences = load_sentences(DATA_DIR / "school_sentences_v1.jsonl", Tokenizer(words))
+def load_dataset(rng: np.random.Generator, name: str = "1k") -> tuple[list[str], np.ndarray, np.ndarray]:
+    # valはどのデータセットでも1kから分けた同じ文を使い、損失を比較できるようにする
+    words = load_vocab(DATA_DIR / "school_vocab.json")
+    tokenizer = Tokenizer(words)
+    sentences = load_sentences(DATA_DIR / "school_1k.jsonl", tokenizer)
     train_sentences, val_sentences = split(sentences, len(sentences) // 10, rng)
+    if name != "1k":
+        path = DATA_DIR / f"school_{name}.jsonl"
+        if not path.exists():
+            raise SystemExit(f"{path} がありません。先に uv run prepare_data.py を実行してください")
+        val_set = {tuple(s) for s in val_sentences}
+        sentences = load_sentences(path, tokenizer)
+        train_sentences = np.array([s for s in sentences if tuple(s) not in val_set])
     return words, train_sentences, val_sentences
 
 
@@ -102,8 +112,13 @@ def train(
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description="学校生活の簡易英文で次単語予測を学習する")
+    parser.add_argument("dataset", nargs="?", default="1k", choices=["1k", "5k", "10k"], help="学習に使う文の数")
+    args = parser.parse_args()
+
     rng = np.random.default_rng(0)
-    words, train_sentences, val_sentences = load_dataset(rng)
+    words, train_sentences, val_sentences = load_dataset(rng, args.dataset)
+    print(f"dataset={args.dataset}")
     print(f"vocab_size={len(words)} train={train_sentences.shape} val={val_sentences.shape}")
     print(f"log(vocab_size)={np.log(len(words)):.4f} (uniform prediction reference)")
 
