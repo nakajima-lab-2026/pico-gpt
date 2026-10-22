@@ -30,7 +30,8 @@ def generate(
 ) -> np.ndarray:
     ids = prompt_ids
     while len(ids) < length:
-        probs = softmax(model.forward(ids)[-1]).data
+        context_ids = ids[-model.config.seq_len :]
+        probs = softmax(model.forward(context_ids)[-1]).data
         ids = np.append(ids, sample_top_p(probs, top_p, rng))
     return ids
 
@@ -44,7 +45,7 @@ def main() -> None:
     weights: Path = args.weights or latest_weights()
     print(f"weights: {weights.name}")
     model = SchoolDecoder.load(weights)
-    sentence_len = model.config.seq_len + 1
+    sentence_len = 14
     top_p = 0.9
     rng = np.random.default_rng()
     for prompt in args.prompts:
