@@ -36,14 +36,27 @@ def accuracy(model: CommandDetector, input_ids: np.ndarray, labels: np.ndarray, 
     return f"{correct.mean():.3f} ({by_group})"
 
 
-def train_step(model: CommandDetector, input_ids: np.ndarray, labels: np.ndarray, learning_rate: float) -> float:
+def mean_nll(model: CommandDetector, input_ids: np.ndarray, labels: np.ndarray, batch_size: int = 64) -> float:
+    batches = [
+        (input_ids[i : i + batch_size], labels[i : i + batch_size]) for i in range(0, len(input_ids), batch_size)
+    ]
+    total = sum(float(cross_entropy(model.forward(x), y).data) * len(x) for x, y in batches)
+    return total / len(input_ids)
+
+
+def weight_norm(model: CommandDetector) -> float:
+    return float(np.sqrt(sum(np.sum(p.data**2) for p in model.parameters())))
+
+
+def train_step(
+    model: CommandDetector, input_ids: np.ndarray, labels: np.ndarray, learning_rate: float, weight_decay: float
+) -> None:
     logits = model.forward(input_ids)
     loss = cross_entropy(logits, labels)
     model.zero_grad()
     loss.backward()
     for p in model.parameters():
-        p.data -= learning_rate * p.grad
-    return float(loss.data)
+        p.data -= learning_rate * (p.grad + weight_decay * p.data)
 
 
 def main() -> None:
@@ -59,6 +72,8 @@ def main() -> None:
     ids, labels, groups = load_examples(DATA_DIR / "train.jsonl", model.tokenizer)
     val = ids[:N_VAL], labels[:N_VAL], groups[:N_VAL]
     train_ids, train_labels = ids[N_VAL:], labels[N_VAL:]
+    # valと同じ件数・同じ重みで測らないとval - trainの差が過学習の目安にならない
+    train_probe = train_ids[:N_VAL], train_labels[:N_VAL]
     test = load_examples(DATA_DIR / "test.jsonl", model.tokenizer)
     print(f"vocab_size={model.tokenizer.vocab_size} train={train_ids.shape} val={val[0].shape} test={test[0].shape}")
 
@@ -68,16 +83,19 @@ def main() -> None:
     n_epochs = 2
     batch_size = 128
     learning_rate = 0.01
+    weight_decay = 0.01
     log_every = 100
     for epoch in range(n_epochs):
         start_time = time.perf_counter()
         order = rng.permutation(len(train_ids))
-        losses: list[float] = []
         for step, start in enumerate(range(0, len(order), batch_size)):
             batch = order[start : start + batch_size]
-            losses.append(train_step(model, train_ids[batch], train_labels[batch], learning_rate))
+            train_step(model, train_ids[batch], train_labels[batch], learning_rate, weight_decay)
             if step % log_every == 0:
-                print(f"epoch={epoch} step={step:4d} mean_nll={np.mean(losses[-log_every:]):.4f}")
+                print(
+                    f"epoch={epoch} step={step:4d} train_nll={mean_nll(model, *train_probe):.4f}"
+                    f" val_nll={mean_nll(model, *val[:2]):.4f} weight_norm={weight_norm(model):.2f}"
+                )
         elapsed = time.perf_counter() - start_time
         print(f"epoch={epoch} time={elapsed:.0f}s val_accuracy={accuracy(model, *val)}")
     print(f"test_accuracy={accuracy(model, *test)}")
