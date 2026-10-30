@@ -1,0 +1,183 @@
+{"id": "a001", "kind": "fixed", "question": "日本の首都はどこですか？", "answer": ["東京"], "split": "test"}
+{"id": "a002", "kind": "fixed", "question": "1年は何か月ありますか？", "answer": ["12", "十二"], "split": "train"}
+{"id": "a003", "kind": "fixed", "question": "7たす5はいくつですか？", "answer": ["12", "十二"], "split": "train"}
+{"id": "a004", "kind": "fixed", "question": "富士山がある都道府県を1つ答えてください。", "answer": ["静岡", "山梨"], "split": "train"}
+{"id": "a005", "kind": "fixed", "question": "水は何度で沸騰しますか？（1気圧のとき）", "answer": ["100", "百"], "split": "train"}
+{"id": "a006", "kind": "fixed", "question": "1週間は何日ですか？", "answer": ["7", "七"], "split": "test"}
+{"id": "a007", "kind": "fixed", "question": "大阪城がある都市はどこですか？", "answer": ["大阪"], "split": "train"}
+{"id": "a008", "kind": "fixed", "question": "9かける3はいくつですか？", "answer": ["27", "二十七"], "split": "train"}
+{"id": "a009", "kind": "fixed", "question": "地球の衛星の名前は何ですか？", "answer": ["月"], "split": "test"}
+{"id": "a010", "kind": "fixed", "question": "信号機で「止まれ」を表す色は何色ですか？", "answer": ["赤"], "split": "train"}
+{"id": "a011", "kind": "fixed", "question": "日本で一番高い山は何ですか？", "answer": ["富士山"], "split": "train"}
+{"id": "a012", "kind": "fixed", "question": "1時間は何分ですか？", "answer": ["60", "六十"], "split": "valid"}
+{"id": "a013", "kind": "fixed", "question": "「ありがとう」を英語で言うと？", "answer": ["Thank", "thank"], "split": "train"}
+{"id": "a014", "kind": "fixed", "question": "100ひく35はいくつですか？", "answer": ["65", "六十五"], "split": "test"}
+{"id": "a015", "kind": "fixed", "question": "太陽はどの方角から昇りますか？", "answer": ["東"], "split": "train"}
+{"id": "a016", "kind": "fixed", "question": "日本の通貨の単位は何ですか？", "answer": ["円"], "split": "train"}
+{"id": "a017", "kind": "fixed", "question": "8わる2はいくつですか？", "answer": ["4", "四"], "split": "test"}
+{"id": "a018", "kind": "fixed", "question": "京都にある有名な金色のお寺の名前は？", "answer": ["金閣"], "split": "train"}
+{"id": "a019", "kind": "fixed", "question": "1メートルは何センチメートルですか？", "answer": ["100", "百"], "split": "train"}
+{"id": "a020", "kind": "fixed", "question": "1分は何秒ですか？", "answer": ["60", "六十"], "split": "train"}
+{"id": "a021", "kind": "fixed", "question": "三角形の角の数はいくつですか？", "answer": ["3", "三"], "split": "train"}
+{"id": "a022", "kind": "fixed", "question": "6かける7はいくつですか？", "answer": ["42", "四十二"], "split": "train"}
+{"id": "a023", "kind": "fixed", "question": "日本で一番大きい湖は何ですか？", "answer": ["琵琶湖"], "split": "test"}
+{"id": "a024", "kind": "fixed", "question": "「りんご」を英語で言うと？", "answer": ["apple", "Apple"], "split": "train"}
+{"id": "a025", "kind": "fixed", "question": "春の次の季節は何ですか？", "answer": ["夏"], "split": "test"}
+{"id": "a026", "kind": "fixed", "question": "北海道の中心の都市はどこですか？", "answer": ["札幌"], "split": "valid"}
+{"id": "a027", "kind": "fixed", "question": "15たす27はいくつですか？", "answer": ["42", "四十二"], "split": "train"}
+{"id": "a028", "kind": "fixed", "question": "氷が溶けると何になりますか？", "answer": ["水"], "split": "train"}
+{"id": "a029", "kind": "fixed", "question": "1日は何時間ですか？", "answer": ["24", "二十四"], "split": "test"}
+{"id": "a030", "kind": "fixed", "question": "虹の色は何色といわれていますか？", "answer": ["7", "七"], "split": "test"}
+{"id": "a031", "kind": "fixed", "question": "サッカーは1チーム何人で試合をしますか？", "answer": ["11", "十一"], "split": "test"}
+{"id": "a032", "kind": "fixed", "question": "日本の国旗の真ん中の丸は何色ですか？", "answer": ["赤"], "split": "train"}
+{"id": "a033", "kind": "fixed", "question": "50わる5はいくつですか？", "answer": ["10", "十"], "split": "valid"}
+{"id": "a034", "kind": "fixed", "question": "太陽の周りを回っている、私たちが住む星の名前は？", "answer": ["地球"], "split": "test"}
+{"id": "a035", "kind": "fixed", "question": "1キログラムは何グラムですか？", "answer": ["1000", "千"], "split": "train"}
+{"id": "a036", "kind": "fixed", "question": "十二支の最初の動物は何ですか？", "answer": ["ねずみ", "ネズミ", "鼠", "子"], "split": "valid"}
+{"id": "a037", "kind": "fixed", "question": "英語で「犬」を何と言いますか？", "answer": ["dog", "Dog"], "split": "test"}
+{"id": "a038", "kind": "fixed", "question": "20ひく8はいくつですか？", "answer": ["12", "十二"], "split": "train"}
+{"id": "a039", "kind": "fixed", "question": "光合成をするのは動物と植物のどちらですか？", "answer": ["植物"], "split": "train"}
+{"id": "a040", "kind": "fixed", "question": "日本で一番長い川は何ですか？", "answer": ["信濃川"], "split": "train"}
+{"id": "a041", "kind": "fixed", "question": "四角形の辺の数はいくつですか？", "answer": ["4", "四"], "split": "train"}
+{"id": "a042", "kind": "fixed", "question": "夏の次の季節は何ですか？", "answer": ["秋"], "split": "test"}
+{"id": "a043", "kind": "fixed", "question": "1000円札に描かれている人物の名前は？（2024年からの新しいお札）", "answer": ["北里"], "split": "test"}
+{"id": "a044", "kind": "fixed", "question": "12かける12はいくつですか？", "answer": ["144", "百四十四"], "split": "test"}
+{"id": "a045", "kind": "fixed", "question": "奈良の大仏があるお寺は？", "answer": ["東大寺"], "split": "train"}
+{"id": "a046", "kind": "fixed", "question": "鉛筆の芯の主な材料は何ですか？", "answer": ["黒鉛", "グラファイト"], "split": "train"}
+{"id": "a047", "kind": "fixed", "question": "「こんにちは」を英語で言うと？", "answer": ["Hello", "hello"], "split": "train"}
+{"id": "a048", "kind": "fixed", "question": "トマトの色は普通何色ですか？", "answer": ["赤"], "split": "test"}
+{"id": "a049", "kind": "fixed", "question": "1年は何日ありますか？（うるう年でないとき）", "answer": ["365", "三百六十五"], "split": "train"}
+{"id": "a050", "kind": "fixed", "question": "日本の国の花として知られる花の1つは？", "answer": ["桜", "菊"], "split": "test"}
+{"id": "a051", "kind": "fixed", "question": "3たす4かける2はいくつですか？", "answer": ["11", "十一"], "split": "valid"}
+{"id": "a052", "kind": "fixed", "question": "ペンギンは鳥ですか、魚ですか？", "answer": ["鳥"], "split": "train"}
+{"id": "a053", "kind": "fixed", "question": "沖縄県の県庁所在地はどこですか？", "answer": ["那覇"], "split": "test"}
+{"id": "a054", "kind": "fixed", "question": "1ダースは何個ですか？", "answer": ["12", "十二"], "split": "test"}
+{"id": "a055", "kind": "fixed", "question": "空が青く見えるのは昼と夜のどちらですか？", "answer": ["昼"], "split": "test"}
+{"id": "f001", "kind": "free", "question": "休日のおすすめの過ごし方を教えてください。", "split": "train"}
+{"id": "f002", "kind": "free", "question": "朝早く起きるコツはありますか？", "split": "train"}
+{"id": "f003", "kind": "free", "question": "カレーを作るときのポイントを教えてください。", "split": "valid"}
+{"id": "f004", "kind": "free", "question": "雨の日に気分を上げる方法は？", "split": "test"}
+{"id": "f005", "kind": "free", "question": "初めてプログラミングを学ぶなら、何から始めるといいですか？", "split": "valid"}
+{"id": "f006", "kind": "free", "question": "猫と犬、飼うならどちらがいいと思いますか？", "split": "train"}
+{"id": "f007", "kind": "free", "question": "勉強に集中できないときはどうすればいいですか？", "split": "train"}
+{"id": "f008", "kind": "free", "question": "旅行の荷物を少なくするコツは？", "split": "train"}
+{"id": "f009", "kind": "free", "question": "友達の誕生日プレゼントに迷っています。何がいいですか？", "split": "train"}
+{"id": "f010", "kind": "free", "question": "夏バテを防ぐにはどうしたらいいですか？", "split": "train"}
+{"id": "f011", "kind": "free", "question": "電車で長時間移動するときの暇つぶしを教えてください。", "split": "test"}
+{"id": "f012", "kind": "free", "question": "部屋を片付けるやる気が出ません。", "split": "train"}
+{"id": "f013", "kind": "free", "question": "コーヒーと紅茶の違いを教えてください。", "split": "train"}
+{"id": "f014", "kind": "free", "question": "人前で緊張しないためにはどうすればいいですか？", "split": "train"}
+{"id": "f015", "kind": "free", "question": "おいしいご飯の炊き方を教えてください。", "split": "test"}
+{"id": "f016", "kind": "free", "question": "読書の習慣をつけたいです。", "split": "train"}
+{"id": "f017", "kind": "free", "question": "ランニングを始めたいのですが、注意点はありますか？", "split": "test"}
+{"id": "f018", "kind": "free", "question": "冬に風邪をひかないためには？", "split": "train"}
+{"id": "f019", "kind": "free", "question": "新しい職場で早く仲良くなる方法は？", "split": "train"}
+{"id": "f020", "kind": "free", "question": "お金を貯めるコツを教えてください。", "split": "train"}
+{"id": "f021", "kind": "free", "question": "観葉植物を枯らさないコツは？", "split": "train"}
+{"id": "f022", "kind": "free", "question": "寝る前にスマホを見てしまうのをやめたいです。", "split": "train"}
+{"id": "f023", "kind": "free", "question": "料理が苦手でも作れる簡単なメニューは？", "split": "valid"}
+{"id": "f024", "kind": "free", "question": "英語の単語を覚える良い方法はありますか？", "split": "test"}
+{"id": "f025", "kind": "free", "question": "週末に一人でできる趣味を教えてください。", "split": "train"}
+{"id": "f026", "kind": "free", "question": "肩こりを和らげる方法は？", "split": "valid"}
+{"id": "f027", "kind": "free", "question": "パソコンが遅くなったときにまず試すことは？", "split": "train"}
+{"id": "f028", "kind": "free", "question": "おいしいお茶の入れ方を教えてください。", "split": "train"}
+{"id": "f029", "kind": "free", "question": "面接でよく聞かれる質問にはどう備えればいいですか？", "split": "train"}
+{"id": "f030", "kind": "free", "question": "公園でピクニックをするなら何を持っていけばいいですか？", "split": "test"}
+{"id": "f031", "kind": "free", "question": "時間の使い方がうまくなりたいです。", "split": "train"}
+{"id": "f032", "kind": "free", "question": "子どもに人気のおやつは何ですか？", "split": "train"}
+{"id": "f033", "kind": "free", "question": "自転車のタイヤの空気はどれくらいの頻度で入れればいいですか？", "split": "train"}
+{"id": "f034", "kind": "free", "question": "怒りっぽい性格を直したいです。", "split": "train"}
+{"id": "f035", "kind": "free", "question": "海と山、遊びに行くならどっちがおすすめですか？", "split": "train"}
+{"id": "f036", "kind": "free", "question": "眠れない夜にできることは？", "split": "train"}
+{"id": "f037", "kind": "free", "question": "手紙を書くときに気をつけることは？", "split": "train"}
+{"id": "f038", "kind": "free", "question": "冷蔵庫の中を整理するコツは？", "split": "train"}
+{"id": "f039", "kind": "free", "question": "好きな季節とその理由を教えてください。", "split": "train"}
+{"id": "f040", "kind": "free", "question": "一人暮らしを始めるときに必要なものは？", "split": "train"}
+{"id": "f041", "kind": "free", "question": "良い睡眠のためにできることは？", "split": "train"}
+{"id": "f042", "kind": "free", "question": "初めてのデートでおすすめの場所は？", "split": "train"}
+{"id": "f043", "kind": "free", "question": "ストレスがたまったときの発散方法は？", "split": "train"}
+{"id": "f044", "kind": "free", "question": "家で簡単にできる運動を教えてください。", "split": "test"}
+{"id": "f045", "kind": "free", "question": "節電のためにできることは？", "split": "test"}
+{"id": "f046", "kind": "free", "question": "写真をきれいに撮るコツは？", "split": "train"}
+{"id": "f047", "kind": "free", "question": "ギターを始めたいのですが、どう練習すればいいですか？", "split": "valid"}
+{"id": "f048", "kind": "free", "question": "人の名前をすぐ忘れてしまいます。", "split": "train"}
+{"id": "f049", "kind": "free", "question": "お弁当のおかずのアイデアをください。", "split": "test"}
+{"id": "f050", "kind": "free", "question": "朝ごはんを食べる時間がありません。", "split": "test"}
+{"id": "f051", "kind": "free", "question": "テスト前日にやるべきことは？", "split": "train"}
+{"id": "f052", "kind": "free", "question": "長く使える財布の選び方は？", "split": "train"}
+{"id": "f053", "kind": "free", "question": "雪の日に気をつけることは？", "split": "valid"}
+{"id": "f054", "kind": "free", "question": "キャンプ初心者に必要な道具は？", "split": "train"}
+{"id": "f055", "kind": "free", "question": "ペットボトルの水と水道水、どちらがいいですか？", "split": "test"}
+{"id": "f056", "kind": "free", "question": "話がうまくなるにはどうすればいいですか？", "split": "train"}
+{"id": "f057", "kind": "free", "question": "年末の大掃除のコツは？", "split": "train"}
+{"id": "f058", "kind": "free", "question": "ゲームをやめられません。", "split": "train"}
+{"id": "f059", "kind": "free", "question": "上手な謝り方を教えてください。", "split": "train"}
+{"id": "f060", "kind": "free", "question": "目が疲れたときの対処法は？", "split": "train"}
+{"id": "f061", "kind": "free", "question": "野菜を好きになる方法は？", "split": "train"}
+{"id": "f062", "kind": "free", "question": "誕生日を一人で過ごすならどうしますか？", "split": "train"}
+{"id": "f063", "kind": "free", "question": "引っ越しで気をつけることは？", "split": "train"}
+{"id": "f064", "kind": "free", "question": "SNS との付き合い方を教えてください。", "split": "train"}
+{"id": "f065", "kind": "free", "question": "映画館と家で観るの、どっちが好きですか？", "split": "train"}
+{"id": "f066", "kind": "free", "question": "すぐに疲れてしまいます。", "split": "train"}
+{"id": "f067", "kind": "free", "question": "アイロンがけのコツは？", "split": "train"}
+{"id": "f068", "kind": "free", "question": "カフェで作業するときのマナーは？", "split": "valid"}
+{"id": "f069", "kind": "free", "question": "暑い日に涼しく過ごす工夫は？", "split": "train"}
+{"id": "f070", "kind": "free", "question": "日記を続けるコツは？", "split": "train"}
+{"id": "f071", "kind": "free", "question": "仕事と趣味を両立させたいです。", "split": "train"}
+{"id": "f072", "kind": "free", "question": "家族へのお土産は何がいいですか？", "split": "train"}
+{"id": "f073", "kind": "free", "question": "パスタをおいしくゆでるには？", "split": "test"}
+{"id": "f074", "kind": "free", "question": "姿勢を良くするにはどうすればいいですか？", "split": "train"}
+{"id": "f075", "kind": "free", "question": "初めて海外旅行に行くときの注意点は？", "split": "train"}
+{"id": "f076", "kind": "free", "question": "落ち込んだ友達をどう励ませばいいですか？", "split": "valid"}
+{"id": "f077", "kind": "free", "question": "ダイエットを続けるコツは？", "split": "valid"}
+{"id": "f078", "kind": "free", "question": "傘をよく失くしてしまいます。", "split": "train"}
+{"id": "f079", "kind": "free", "question": "料理の味付けがいつも薄くなります。", "split": "train"}
+{"id": "f080", "kind": "free", "question": "将来の夢が見つかりません。", "split": "train"}
+{"id": "f081", "kind": "free", "question": "花粉症の季節を乗り切るには？", "split": "train"}
+{"id": "f082", "kind": "free", "question": "本棚の整理の仕方を教えてください。", "split": "train"}
+{"id": "f083", "kind": "free", "question": "早口を直したいです。", "split": "train"}
+{"id": "f084", "kind": "free", "question": "雨の日の洗濯物はどう乾かせばいいですか？", "split": "test"}
+{"id": "f085", "kind": "free", "question": "苦手な人とどう付き合えばいいですか？", "split": "train"}
+{"id": "f086", "kind": "free", "question": "メールの返信が遅れてしまったときは？", "split": "valid"}
+{"id": "f087", "kind": "free", "question": "カレーとラーメン、どっちが好きですか？", "split": "valid"}
+{"id": "f088", "kind": "free", "question": "集中力を高める音楽はありますか？", "split": "train"}
+{"id": "f089", "kind": "free", "question": "自分の長所がわかりません。", "split": "train"}
+{"id": "f090", "kind": "free", "question": "キーボードの打ち方を速くしたいです。", "split": "valid"}
+{"id": "f091", "kind": "free", "question": "道に迷いやすいです。", "split": "train"}
+{"id": "f092", "kind": "free", "question": "お風呂の掃除を楽にする方法は？", "split": "train"}
+{"id": "f093", "kind": "free", "question": "人に頼みごとをするのが苦手です。", "split": "train"}
+{"id": "f094", "kind": "free", "question": "バスと電車、通学ならどちらがいいですか？", "split": "train"}
+{"id": "f095", "kind": "free", "question": "冷めてもおいしいおにぎりの作り方は？", "split": "test"}
+{"id": "f096", "kind": "free", "question": "休みの日に寝すぎてしまいます。", "split": "test"}
+{"id": "f097", "kind": "free", "question": "新しい靴の靴擦れを防ぐには？", "split": "train"}
+{"id": "f098", "kind": "free", "question": "お祭りの楽しみ方を教えてください。", "split": "train"}
+{"id": "f099", "kind": "free", "question": "プレゼンで緊張して早口になります。", "split": "train"}
+{"id": "f100", "kind": "free", "question": "節約しながら外食を楽しむには？", "split": "train"}
+{"id": "f101", "kind": "free", "question": "初めて猫を飼うときの準備は？", "split": "train"}
+{"id": "f102", "kind": "free", "question": "手書きの字をきれいにしたいです。", "split": "test"}
+{"id": "f103", "kind": "free", "question": "数学が苦手です。どう勉強すればいいですか？", "split": "train"}
+{"id": "f104", "kind": "free", "question": "寒い朝に布団から出るコツは？", "split": "train"}
+{"id": "f105", "kind": "free", "question": "スマホの充電を長持ちさせるには？", "split": "train"}
+{"id": "f106", "kind": "free", "question": "旅行の計画の立て方を教えてください。", "split": "train"}
+{"id": "f107", "kind": "free", "question": "いい本の選び方は？", "split": "train"}
+{"id": "f108", "kind": "free", "question": "天気の良い日は何をしますか？", "split": "test"}
+{"id": "f109", "kind": "free", "question": "家で映画を楽しむおすすめの方法は？", "split": "test"}
+{"id": "f110", "kind": "free", "question": "楽器をやったことがないのですが、何から始めればいいですか？", "split": "train"}
+{"id": "f111", "kind": "free", "question": "知らない人に道を聞くのが苦手です。", "split": "valid"}
+{"id": "f112", "kind": "free", "question": "野菜を長持ちさせる保存方法は？", "split": "test"}
+{"id": "f113", "kind": "free", "question": "友達とけんかしてしまいました。", "split": "valid"}
+{"id": "f114", "kind": "free", "question": "朝の通勤ラッシュを楽にする方法は？", "split": "train"}
+{"id": "f115", "kind": "free", "question": "運動会で速く走るコツは？", "split": "train"}
+{"id": "f116", "kind": "free", "question": "デスク周りをすっきりさせたいです。", "split": "train"}
+{"id": "f117", "kind": "free", "question": "紅葉を見に行くならいつ頃がいいですか？", "split": "train"}
+{"id": "f118", "kind": "free", "question": "飲み会の幹事を任されました。", "split": "train"}
+{"id": "f119", "kind": "free", "question": "早寝をしたいのにできません。", "split": "train"}
+{"id": "f120", "kind": "free", "question": "夏休みの宿題を早く終わらせるには？", "split": "train"}
+{"id": "f121", "kind": "free", "question": "犬の散歩で気をつけることは？", "split": "train"}
+{"id": "f122", "kind": "free", "question": "片付けが苦手な人におすすめの収納は？", "split": "train"}
+{"id": "f123", "kind": "free", "question": "読みやすい文章を書くコツは？", "split": "train"}
+{"id": "f124", "kind": "free", "question": "コンビニで買えるおすすめのおやつは？", "split": "train"}
+{"id": "f125", "kind": "free", "question": "退屈な会議を乗り切るには？", "split": "test"}
+{"id": "f126", "kind": "free", "question": "クッキーを焼くときの注意点は？", "split": "train"}
+{"id": "f127", "kind": "free", "question": "自炊を始めたいです。", "split": "valid"}
+{"id": "f128", "kind": "free", "question": "いい天気なのに外に出る気がしません。", "split": "train"}

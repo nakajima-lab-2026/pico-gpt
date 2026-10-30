@@ -1,0 +1,10 @@
+{
+ "teacher": "mlx-community/gemma-3-4b-it-4bit",
+ "kansai_instruction": "関西弁で答えてください。",
+ "suffix": "2〜3文で短く答えてください。",
+ "max_tokens": 150,
+ "sampling": "greedy (temp 0)",
+ "mlx": "0.32.4",
+ "mlx_lm": "0.32.2",
+ "seconds": 1672
+}

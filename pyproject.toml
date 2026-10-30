@@ -8,6 +8,7 @@ dependencies = [
     "datasets>=5.0.1",
     "graphviz>=0.21",
     "matplotlib>=3.11.1",
+    "mlx-lm[train]>=0.32.2; sys_platform == 'darwin'", # apps/kansai_lora の LoRA 学習用。Apple Silicon の Mac だけに入る
     "numpy>=2.5.2",
     "pydantic>=2.13.4",
     "tokenizers>=0.23.1",

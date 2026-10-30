@@ -1,0 +1,11 @@
+{"kind": "val", "iteration": 0, "loss": 4.323298454284668}
+{"kind": "val", "iteration": 4, "loss": 2.9085588455200195}
+{"kind": "train", "iteration": 5, "loss": 3.674155044555664}
+{"kind": "val", "iteration": 9, "loss": 2.2443175315856934}
+{"kind": "train", "iteration": 10, "loss": 2.585846710205078}
+{"kind": "val", "iteration": 14, "loss": 2.220900774002075}
+{"kind": "train", "iteration": 15, "loss": 2.1794055938720702}
+{"kind": "val", "iteration": 19, "loss": 2.155921220779419}
+{"kind": "train", "iteration": 20, "loss": 1.8403741836547851}
+{"kind": "val", "iteration": 24, "loss": 2.0706777572631836}
+{"kind": "train", "iteration": 25, "loss": 1.5402379035949707}

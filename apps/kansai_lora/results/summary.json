@@ -1,0 +1,68 @@
+[
+ {
+  "condition": "1",
+  "kansai_rate": 0.025,
+  "kansai_without_hona_rate": 0.025,
+  "kansai_density": 0.023809523809523808,
+  "standard_ending_rate": 0.925,
+  "other_dialect_rate": 0.0,
+  "correct_rate": 0.75,
+  "cut_off_rate": 0.0,
+  "n": 40
+ },
+ {
+  "condition": "2",
+  "kansai_rate": 0.325,
+  "kansai_without_hona_rate": 0.075,
+  "kansai_density": 0.5022947686528523,
+  "standard_ending_rate": 0.85,
+  "other_dialect_rate": 0.0,
+  "correct_rate": 0.6,
+  "cut_off_rate": 0.0,
+  "n": 40
+ },
+ {
+  "condition": "2t",
+  "kansai_rate": 0.95,
+  "kansai_without_hona_rate": 0.875,
+  "kansai_density": 3.3509980388135907,
+  "standard_ending_rate": 0.15,
+  "other_dialect_rate": 0.175,
+  "correct_rate": 0.9,
+  "cut_off_rate": 0.0,
+  "n": 40
+ },
+ {
+  "condition": "3",
+  "kansai_rate": 1.0,
+  "kansai_without_hona_rate": 0.825,
+  "kansai_density": 4.20145389588297,
+  "standard_ending_rate": 0.125,
+  "other_dialect_rate": 0.0,
+  "correct_rate": 0.65,
+  "cut_off_rate": 0.075,
+  "n": 40
+ },
+ {
+  "condition": "4",
+  "kansai_rate": 1.0,
+  "kansai_without_hona_rate": 0.725,
+  "kansai_density": 3.843495056255,
+  "standard_ending_rate": 0.15,
+  "other_dialect_rate": 0.0,
+  "correct_rate": 0.65,
+  "cut_off_rate": 0.05,
+  "n": 40
+ },
+ {
+  "condition": "5",
+  "kansai_rate": 0.025,
+  "kansai_without_hona_rate": 0.025,
+  "kansai_density": 0.052083333333333336,
+  "standard_ending_rate": 0.975,
+  "other_dialect_rate": 0.0,
+  "correct_rate": 0.7,
+  "cut_off_rate": 0.0,
+  "n": 40
+ }
+]

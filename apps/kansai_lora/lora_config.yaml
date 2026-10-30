@@ -1,0 +1,24 @@
+# mlx-lm の LoRA の学習設定。data と adapter_path は train.py が kansai / standard で差し替える
+model: mlx-community/gemma-3-1b-it-bf16
+train: true
+fine_tune_type: lora
+mask_prompt: true # 答えのトークンだけで損失を測る（mlx-lm の既定は全トークン）
+num_layers: 16 # 26 層のうち後ろ 16 層の Linear 全部に LoRA を入れる（mlx-lm の既定）
+lora_parameters:
+  rank: 8
+  # mlx-lm の scale は r によらない固定値（既定 20）。論文と同じ α/r にそろえる（α=16, r=8）
+  scale: 2.0
+  dropout: 0.0
+optimizer: adam # mlx の Adam は既定で bias_correction=False（PyTorch の Adam と違う）
+learning_rate: 1.0e-4
+batch_size: 4
+# 学習 67例 / 4 = 約17 step で 1 epoch。既定の 1000 だと 60 epoch になり丸暗記になる。
+# 60 step（約3.5 epoch）では val の損失が、関西弁は 25 step 前後、標準語は 15 step 前後で最小になってから上がった
+# （results/loss_*_iters60.jsonl）。どちらも同じ 25 step で止める（標準語は最小を少し過ぎている）
+iters: 25
+steps_per_report: 5
+steps_per_eval: 5
+val_batches: -1 # 検証データを全部使う
+save_every: 100
+max_seq_length: 512
+seed: 0

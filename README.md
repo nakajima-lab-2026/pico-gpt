@@ -26,6 +26,7 @@
 | [school_decoder](./apps/school_decoder) | 学校生活の簡易英文を文頭の語に続けて生成する | Decoder |
 | [command_detector](./apps/command_detector) | 英語のテキストがLinuxコマンドかどうかを判定する | Encoder |
 | [datetime_format](./apps/datetime_format) | 英語の日付表記を`YYYY-MM-DD`に変換する | Encoder-Decoder |
+| [kansai_lora](./apps/kansai_lora) | 指示しなくても関西弁で答えるように、Gemma 3 1B を LoRA で矯正する（学習と生成は Apple Silicon の Mac だけ。mlx-lm を使う） | Gemma 3 1B ＋ LoRA |
 
 ## Jupyter Notebookに関する注意
 
